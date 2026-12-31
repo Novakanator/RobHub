@@ -1,0 +1,171 @@
+name: RobHub Android release
+on:
+  push:
+    tags: ['robhub-v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+concurrency:
+  group: robhub-android-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    if: github.repository == 'Novakanator/RobHub' && github.ref_type == 'tag' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.parse.outputs.name }}
+      code: ${{ steps.parse.outputs.code }}
+    steps:
+      - id: parse
+        name: Validate the release tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^robhub-v(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] || {
+            echo "::error::Use robhub-vX.Y.Z with components from 0 to 99 and no leading zeros."
+            exit 1
+          }
+          code=$((1000000 + BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]))
+          echo "name=${GITHUB_REF_NAME#robhub-v}" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          flutter-version: '3.47.1'
+          cache: true
+      - name: Get locked dependencies
+        run: flutter pub get --enforce-lockfile --no-example
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: RobHub regression tests
+        run: flutter test --dart-define=PLEX_ALT_SERVER_ONLY=true --dart-define=ROBHUB_UPDATES=true test/plex_alt test/theme/mono_theme_test.dart test/providers/multi_server_provider_test.dart
+      - name: Build unsigned universal APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e android/key.properties
+          flutter build apk --release --no-pub \
+            --build-name=${{ needs.version.outputs.name }} --build-number=${{ needs.version.outputs.code }} \
+            --dart-define=PLEX_ALT_SERVER_ONLY=true --dart-define=ROBHUB_UPDATES=true \
+            --dart-define=ENABLE_UPDATE_CHECK=false --dart-define=ENABLE_SENTRY=false \
+            --dart-define=ENABLE_DONATIONS=false --dart-define=GIT_COMMIT="$GITHUB_SHA"
+          cp build/app/outputs/flutter-apk/app-release.apk unsigned.apk
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: unsigned-release
+          path: unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      PACKAGE: com.novakanator.robhub
+      NAME: ${{ needs.version.outputs.name }}
+      CODE: ${{ needs.version.outputs.code }}
+    # Fresh runner without checkout. Never pass signing credentials to Gradle or Flutter.
+    steps:
+      - uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: unsigned-release
+      - name: Check identity and align unsigned APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sort -V | tail -1)
+          test -x "$tools/apksigner"
+          echo "TOOLS=$tools" >> "$GITHUB_ENV"
+          badging=$("$tools/aapt" dump badging unsigned.apk)
+          [[ "$badging" == "package: name='$PACKAGE' versionCode='$CODE' versionName='$NAME'"* ]]
+          if "$tools/apksigner" verify unsigned.apk >/dev/null 2>&1; then
+            echo "::error::Refusing a pre-signed APK."
+            exit 1
+          fi
+          "$tools/zipalign" -P 16 -f 4 unsigned.apk aligned.apk
+      - name: Sign with the RobHub release key
+        shell: bash
+        env:
+          KEYSTORE: ${{ secrets.ROBHUB_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ROBHUB_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE:?Missing ROBHUB_KEYSTORE_BASE64}" "${PASSWORD:?Missing ROBHUB_KEYSTORE_PASSWORD}"
+          umask 077
+          key=$(mktemp /dev/shm/robhub.XXXXXXXX)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          unset KEYSTORE
+          "$TOOLS/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias robhub \
+            --ks-pass env:PASSWORD --key-pass env:PASSWORD --out RobHub.apk aligned.apk
+      - name: Verify the signed package and assemble the feed
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$TOOLS/zipalign" -c -P 16 4 RobHub.apk
+          badging=$("$TOOLS/aapt" dump badging RobHub.apk)
+          [[ "$badging" == "package: name='$PACKAGE' versionCode='$CODE' versionName='$NAME'"* ]]
+          report=$("$TOOLS/apksigner" verify --verbose --print-certs RobHub.apk)
+          grep -qx 'Number of signers: 1' <<< "$report"
+          [[ "$report" != *"CN=Android Debug"* ]]
+          cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<< "$report" | tr 'A-F' 'a-f')
+          [[ "$cert" =~ ^[0-9a-f]{64}$ ]]
+          sha=$(sha256sum RobHub.apk | cut -d' ' -f1)
+          jq -n --arg pkg "$PACKAGE" --arg name "$NAME" --argjson code "$CODE" \
+            --argjson size "$(stat -c %s RobHub.apk)" --arg sha "$sha" --arg cert "$cert" \
+            '{schema:1, packageName:$pkg, versionName:$name, versionCode:$code, size:$size,
+              sha256:$sha, certificateSha256:$cert}' > update.json
+      - name: Reject downgrades or signer changes and publish the tagged build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Check every page, including releases that aren't currently marked Latest.
+          previous=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -rs '
+            [.[][] | select(.draft == false and .prerelease == false)
+              | .tag_name | select(test("^robhub-v(0|[1-9][0-9]?)([.](0|[1-9][0-9]?)){2}$"))]
+            | max_by(ltrimstr("robhub-v") | split(".") | map(tonumber)) // empty')
+          if [[ -n "$previous" ]]; then
+            gh release download "$previous" --pattern update.json --output previous.json
+            jq -se --arg version "${previous#robhub-v}" --slurpfile next update.json '
+              length == 1 and (.[0] |
+              .schema == 1 and .packageName == $next[0].packageName and .versionName == $version
+              and .certificateSha256 == $next[0].certificateSha256
+              and .versionCode == ($version | split(".") | map(tonumber) | 1000000 + .[0]*10000 + .[1]*100 + .[2])
+              and .versionCode < $next[0].versionCode)' previous.json >/dev/null || {
+                echo "::error::Previous feed invalid, signing certificate changed, or version did not increase."
+                exit 1
+              }
+            gh release download "$previous" --pattern RobHub.apk --output previous.apk
+            [[ "$(sha256sum previous.apk | cut -d' ' -f1)" == "$(jq -r '.sha256' previous.json)" ]]
+            prior=$("$TOOLS/apksigner" verify --verbose --print-certs previous.apk)
+            grep -qx 'Number of signers: 1' <<< "$prior"
+            grep -Fxiq "Signer #1 certificate SHA-256 digest: $(jq -r '.certificateSha256' update.json)" <<< "$prior"
+          fi
+          [[ "$GITHUB_REF_NAME" == "robhub-v$NAME" ]]
+          [[ "$(gh api "repos/$GH_REPO/commits/refs%2Ftags%2F$GITHUB_REF_NAME" --jq .sha)" == "$GITHUB_SHA" ]]
+          gh release create "$GITHUB_REF_NAME" RobHub.apk update.json \
+            --verify-tag --latest --title "RobHub $NAME" --notes "RobHub $NAME for Android and Android TV."

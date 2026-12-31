@@ -36,6 +36,8 @@ import '../../services/settings_mutation_service.dart';
 import '../../services/supporter/supporter_mode.dart';
 import '../../widgets/background_download_warning_banner.dart';
 import '../../services/update_service.dart';
+import '../../services/robhub_updates.dart';
+import '../../widgets/robhub_update_dialog.dart';
 import '../../utils/dialogs.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../utils/platform_detector.dart';
@@ -219,6 +221,16 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
                       else if (DonationService.isEnabled)
                         _buildDonateTile(),
                       _buildGeneralTile(),
+                      if (RobHubUpdates.available) ...[
+                        SettingNavigationTile(
+                          focusNode: _focusTracker.get(_kCheckForUpdates),
+                          icon: Symbols.system_update_rounded,
+                          title: 'Update',
+                          subtitle: 'Check for a new RobHub version or install a downloaded update',
+                          onTap: () => RobHubUpdateDialog.manual(context),
+                        ),
+                        if (RobHubUpdates.production) _buildAutoCheckUpdatesOnStartupTile(),
+                      ],
                       _buildAppearanceTile(),
                       _buildPlaybackTile(),
                       if (hasLibraries) _buildManageLibrariesTile(sheetContext),

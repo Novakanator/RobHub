@@ -26,12 +26,20 @@ jobs:
           channel: stable
           flutter-version: '3.47.1'
           cache: true
+      - name: Validate the signing helper syntax without running it
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path scripts/Setup-RobHubSigning.ps1).Path, [ref]$tokens, [ref]$errors)
+          if ($errors.Count) { throw ($errors | Out-String) }
       - name: Get locked dependencies
         run: flutter pub get --enforce-lockfile --no-example
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: RobHub regression tests
-        run: flutter test --dart-define=PLEX_ALT_SERVER_ONLY=true test/plex_alt test/theme/mono_theme_test.dart test/providers/multi_server_provider_test.dart
+        run: flutter test --dart-define=PLEX_ALT_SERVER_ONLY=true --dart-define=ROBHUB_UPDATES=true test/plex_alt test/theme/mono_theme_test.dart test/providers/multi_server_provider_test.dart
       - name: Build Android preview (development signing only)
         env:
           ROBHUB_PREVIEW: 'true'

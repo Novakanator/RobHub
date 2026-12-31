@@ -7,7 +7,7 @@ RobHub is an independent GPL-3.0 fork of Plezy, with user-approved Plex-only beh
 - Home recommendations use per-library server hubs only; Continue Watching, search and hub items must match server library section IDs and numeric PMS rating keys. Search explicitly declines external media. External artwork URL/token forwarding is restricted to the configured server origin. This may omit individually shared items without a section ID, or artwork hosted on external URLs.
 - UI: black default background, charcoal surfaces and golden-yellow (#FFB800) selection, progress and controls, improved expanded/collapsed rail, accent focus, compact squared buttons, RobHub brand and TV launcher banner. Retains existing functional movie/details/player structure and remote navigation. This is an initial distinct style, not a pixel-copy of Plex.
 - Android package com.novakanator.robhub, provider authorities and Android deep-link scheme changed. Separate launcher artwork. Cross-platform code remains but non-Android launcher/bundle identifiers and native deep links are not yet rebranded/tested.
-- Upstream update service stays disabled pending a signed RobHub update path. Debug/preview APKs must not be treated as stable or automatically updated.
+- Upstream updates stay disabled. Signed Android releases use the [RobHub update workflow](robhub-updates.md). A preview can check manually but uses a temporary signing key.
 
 ## Plex free Live TV
 The only online TV source in RobHub is the [Plex free Live TV guide](https://watch.plex.tv/live-tv). The online tab has a full guide, four channel shortcuts and four category links. It does not probe server DVRs or accept tuner deep links. Regular library recordings remain personal media.

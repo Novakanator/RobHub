@@ -20,6 +20,9 @@ import '../i18n/strings.g.dart';
 import '../services/app_exit_service.dart';
 import '../services/tvos_system_navigation_service.dart';
 import '../services/update_service.dart';
+import '../services/robhub_updates.dart';
+import '../services/robhub_update_schedule.dart';
+import '../widgets/robhub_update_dialog.dart';
 import '../utils/app_logger.dart';
 import '../widgets/auth_error_banner.dart';
 import '../widgets/app_icon.dart';
@@ -889,8 +892,32 @@ class _MainScreenState extends State<MainScreen>
     if (_deepLinkSession case final session?) DeepLinkService.instance.detach(session);
   }
 
+  RobHubUpdateSchedule? _updateSchedule;
+
+  bool _canPromptForUpdate() =>
+      mounted &&
+      !_isOffline &&
+      !_isOverlaySheetOpen &&
+      !_isShowingProfileSelection &&
+      _currentTab == NavigationTabId.discover &&
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+      VideoPlayerScreenState.activeGlobalKey == null &&
+      ModalRoute.of(context)?.isCurrent == true &&
+      SettingsService.instance.read(SettingsService.autoCheckUpdatesOnStartup);
+
   Future<void> _checkForUpdatesOnStartup() async {
     if (!mounted) return;
+
+    if (ServerOnlyPolicy.enabled) {
+      if (RobHubUpdates.available && RobHubUpdates.production) {
+        _updateSchedule = RobHubUpdateSchedule(
+          eligible: _canPromptForUpdate,
+          pending: () => RobHubUpdateDialog.pending,
+          check: (eligible) => RobHubUpdateDialog.automatic(context, eligible),
+        )..start();
+      }
+      return;
+    }
 
     final settingsService = await SettingsService.getInstance();
     if (!settingsService.read(SettingsService.autoCheckUpdatesOnStartup)) return;
@@ -1077,6 +1104,7 @@ class _MainScreenState extends State<MainScreen>
     }
     _activeProfileForListener?.removeListener(_onActiveProfileChanged);
     _serverStatusSub?.cancel();
+    _updateSchedule?.dispose();
     _startupSettleTimeout?.cancel();
     _startupSettleTimeout = null;
     _sidebarFocusScope.dispose();
@@ -1139,6 +1167,11 @@ class _MainScreenState extends State<MainScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _updateSchedule?.restart();
+    } else {
+      _updateSchedule?.pause();
+    }
     // Always consume: the gates latch backgrounding on every lifecycle event.
     final resumedFromBackground = _profileSelectionResumeGate.consumePromptOn(
       state,
@@ -1435,6 +1468,7 @@ class _MainScreenState extends State<MainScreen>
       });
     }
 
+    _updateSchedule?.restart();
     // Ensure profile settings are warmed when coming back online
     if (!_isOffline) {
       // A launch that started offline skipped PlexHomeService's live/network
@@ -1497,6 +1531,7 @@ class _MainScreenState extends State<MainScreen>
   void _handleOverlaySheetOpenChanged(bool open) {
     if (_isOverlaySheetOpen == open) return;
     _isOverlaySheetOpen = open;
+    _updateSchedule?.restart();
     _updateTvosMenuPassthrough();
   }
 
@@ -1720,6 +1755,7 @@ class _MainScreenState extends State<MainScreen>
 
   @override
   void didPushNext() {
+    _updateSchedule?.pause();
     _setTvosMenuPassthrough(false);
     // A pushed detail route covers the bottom bar — drop the mini-player to
     // the true (safe-area) bottom while it's hidden.
@@ -1751,6 +1787,7 @@ class _MainScreenState extends State<MainScreen>
   }
 
   void _onDiscoverBecameVisible() {
+    _updateSchedule?.restart();
     appLogger.d('Navigated to home');
     // Refresh content when returning to discover page
     _onScreen<Refreshable>(NavigationTabId.discover, (screen) => screen.refresh());
@@ -1825,6 +1862,7 @@ class _MainScreenState extends State<MainScreen>
     _updateTvosMenuPassthrough();
 
     if (previousTab != tab) {
+      _updateSchedule?.pause();
       // The previous tab is necessarily mounted because it was current.
       _onScreen<TabVisibilityAware>(previousTab, (screen) => screen.onTabHidden());
     }

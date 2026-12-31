@@ -878,6 +878,7 @@ class PlezyActivity : FlutterActivity() {
     flutterEngine.plugins.add(ExoPlayerPlugin())
     flutterEngine.plugins.add(MpvAudioPlayerPlugin())
     PlexLiveTvChannel.register(this, flutterEngine.dartExecutor.binaryMessenger)
+    RobHubUpdateChannel.register(this, flutterEngine.dartExecutor.binaryMessenger)
 
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL).setMethodCallHandler { call, result ->
       when (call.method) {
