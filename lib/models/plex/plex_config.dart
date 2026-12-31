@@ -1,3 +1,4 @@
+import '../../plex_alt/server_only_policy.dart';
 import '../../utils/app_version.dart';
 import '../../utils/device_identity.dart';
 
@@ -45,7 +46,7 @@ class PlexConfig {
       baseUrl: baseUrl,
       token: token,
       clientIdentifier: clientIdentifier,
-      product: product ?? 'Plezy',
+      product: product ?? ServerOnlyPolicy.appName,
       version: appVersion.versionOrUnknown,
       platform: platform ?? identity.platform,
       device: device ?? sanitizeHeaderValue(identity.deviceModel),

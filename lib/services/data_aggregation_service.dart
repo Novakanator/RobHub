@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 import '../media/ids.dart';
 
@@ -613,7 +614,7 @@ class DataAggregationService {
       failureMessage: (serverId) => 'Failed to fetch hubs from server $serverId',
       fetch: (serverId, client) async {
         final serverLibraries = libraries?[serverId];
-        final shouldUseGlobalHubs = useGlobalHubs && client.capabilities.richHubs;
+        final shouldUseGlobalHubs = !ServerOnlyPolicy.enabled && useGlobalHubs && client.capabilities.richHubs;
         final prefetchDegraded = legFailedServerIds.contains(serverId) || legCancelledServerIds.contains(serverId);
         final hubItemLimit = limit ?? defaultHubPreviewLimit;
         List<MediaHub> hubs;

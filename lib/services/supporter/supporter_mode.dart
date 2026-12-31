@@ -1,3 +1,5 @@
+import '../../plex_alt/server_only_policy.dart';
+
 /// How this build offers the Supporter perks: preset and custom themes and
 /// alternate app icons.
 ///
@@ -23,7 +25,7 @@ const String _supporterModeDefine = String.fromEnvironment('SUPPORTER_MODE');
 
 /// This build's [SupporterMode]. Const, so `off` builds tree-shake perk UI that
 /// is guarded by a comparison against it.
-const SupporterMode supporterBuildMode = _supporterModeDefine == 'iap'
+const SupporterMode supporterBuildMode = ServerOnlyPolicy.enabled ? SupporterMode.off : _supporterModeDefine == 'iap'
     ? SupporterMode.iap
     : _supporterModeDefine == 'unlocked'
     ? SupporterMode.unlocked

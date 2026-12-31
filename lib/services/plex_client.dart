@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 import '../utils/isolate_helper.dart';
 import '../utils/json_utils.dart';
@@ -817,7 +818,7 @@ class PlexClient
       final headers = <String, String>{'X-Plex-Token': token};
       if (clientIdentifier != null) {
         headers['X-Plex-Client-Identifier'] = clientIdentifier;
-        headers['X-Plex-Product'] = 'Plezy';
+        headers['X-Plex-Product'] = ServerOnlyPolicy.appName;
         headers['X-Plex-Device-Name'] = sanitizeHeaderValue(identity.deviceName) ?? 'Plezy';
       }
 
@@ -1478,6 +1479,7 @@ class PlexClient
     int hearingImpaired = 0,
     int forced = 0,
   }) async {
+    if (ServerOnlyPolicy.enabled) return const [];
     return _wrapListApiCall<PlexSubtitleSearchResult>(
       () => _http.get(
         '/library/metadata/$ratingKey/subtitles',
@@ -1508,6 +1510,7 @@ class PlexClient
     required bool forced,
     required String providerTitle,
   }) async {
+    if (ServerOnlyPolicy.enabled) return false;
     return _wrapBoolApiCall(
       () => _http.put(
         '/library/metadata/$ratingKey/subtitles',
@@ -1610,7 +1613,7 @@ class PlexClient
         'limit': limit,
         'searchTypes': searchTypes,
         'includeCollections': 1,
-        'includeExternalMedia': 1,
+        'includeExternalMedia': ServerOnlyPolicy.enabled ? 0 : 1,
         'X-Plex-Container-Size': limit,
       },
       abort: abort,
@@ -1651,7 +1654,7 @@ class PlexClient
   /// advertised; fall back to Plex Web's legacy hubs query. Both respect the
   /// server's OnDeckWindow preference (unlike /library/onDeck).
   Future<List<PlexMetadataDto>> _getContinueWatching({int? count = 20}) async {
-    final continueWatchingHubKey = _providerContinueWatchingHubKey;
+    final continueWatchingHubKey = ServerOnlyPolicy.enabled ? null : _providerContinueWatchingHubKey;
     final queryParameters = <String, dynamic>{'count': ?count, 'includeGuids': 1};
     if (continueWatchingHubKey == null) {
       queryParameters['identifier'] = 'home.continue,home.ondeck';
@@ -1806,7 +1809,9 @@ class PlexClient
 
   String getThumbnailUrl(String? thumbPath) {
     if (thumbPath == null || thumbPath.isEmpty) return '';
-    return _http.buildUri(thumbPath).toString().withPlexToken(config.token);
+    final uri = _http.buildUri(thumbPath);
+    if (ServerOnlyPolicy.enabled && !ServerOnlyPolicy.isSameOrigin(uri, Uri.parse(config.baseUrl))) return '';
+    return uri.toString().withPlexToken(config.token);
   }
 
   /// Download the full BIF (Base Index Frames) file for a given part, failing
@@ -4503,7 +4508,7 @@ class PlexClient
     Set<String> excludedLibraryIds = const {},
   }) async {
     final results = await _search(query, limit: limit, abort: abort);
-    return results.map((m) => PlexMappers.mediaItem(m)).toList();
+    return _serverOnlyItems(results.map((m) => PlexMappers.mediaItem(m)).toList());
   }
 
   /// `/library/search?searchTypes=people` answers actors and directors only,
@@ -4555,7 +4560,24 @@ class PlexClient
   @override
   Future<List<MediaItem>> fetchContinueWatching({int? count = 20, Set<String> excludedLibraryIds = const {}}) async {
     final items = await _getContinueWatching(count: count);
-    return items.map((m) => PlexMappers.mediaItem(m)).toList();
+    return _serverOnlyItems(items.map((m) => PlexMappers.mediaItem(m)).toList());
+  }
+
+  Future<List<MediaItem>> _serverOnlyItems(List<MediaItem> items) async {
+    if (!ServerOnlyPolicy.enabled || items.isEmpty) return items;
+    final sectionIds = (await fetchLibraries()).map((library) => library.id).toSet();
+    return items.where((item) => item.libraryId != null && sectionIds.contains(item.libraryId) &&
+        int.tryParse(item.id) != null).toList();
+  }
+
+  Future<List<MediaHub>> _serverOnlyHubs(List<MediaHub> hubs) async {
+    if (!ServerOnlyPolicy.enabled || hubs.isEmpty) return hubs;
+    final sectionIds = (await fetchLibraries()).map((library) => library.id).toSet();
+    return [for (final hub in hubs)
+      if (ServerOnlyPolicy.isLocalHubKey(hub.id))
+        hub.copyWith(items: hub.items.where((item) => item.libraryId != null &&
+            sectionIds.contains(item.libraryId) && int.tryParse(item.id) != null).toList()),
+    ].where((hub) => hub.items.isNotEmpty).toList();
   }
 
   @override
@@ -4564,6 +4586,7 @@ class PlexClient
     bool includePlaybackHubs = true,
     HubFetchDiagnostics? diagnostics,
   }) async {
+    if (ServerOnlyPolicy.enabled) return const [];
     final hubs = await _getGlobalHubs(limit: limit, diagnostics: diagnostics);
     return hubs.map((h) => PlexMappers.mediaHub(h)).toList();
   }
@@ -4580,13 +4603,13 @@ class PlexClient
     // libraryName is unused: Plex's /hubs/sections/{id} returns hubs already
     // titled per-library (e.g. "Recently Added in Movies").
     final hubs = await _getLibraryHubs(libraryId, limit: limit, libraryName: libraryName, diagnostics: diagnostics);
-    return hubs.map((h) => PlexMappers.mediaHub(h)).toList();
+    return _serverOnlyHubs(hubs.map((h) => PlexMappers.mediaHub(h)).toList());
   }
 
   @override
   Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async {
     final hubs = await _getRelatedHubs(id, count: count);
-    return hubs.map((h) => PlexMappers.mediaHub(h)).toList();
+    return _serverOnlyHubs(hubs.map((h) => PlexMappers.mediaHub(h)).toList());
   }
 
   @override
@@ -4619,8 +4642,9 @@ class PlexClient
 
   /// Plex-specific: hub content as neutral [MediaItem]s.
   Future<List<MediaItem>> fetchHubContent(String hubKey) async {
+    if (ServerOnlyPolicy.enabled && !ServerOnlyPolicy.isLocalHubKey(hubKey)) return const [];
     final raw = await _getHubContent(hubKey);
-    return raw.map((m) => PlexMappers.mediaItem(m)).toList();
+    return _serverOnlyItems(raw.map((m) => PlexMappers.mediaItem(m)).toList());
   }
 
   @override
@@ -4633,9 +4657,12 @@ class PlexClient
     int? size,
     AbortController? abort,
   }) async {
+    if (ServerOnlyPolicy.enabled && !ServerOnlyPolicy.isLocalHubKey(hubId)) {
+      return LibraryPage<MediaItem>(items: const [], totalCount: 0, offset: start ?? 0);
+    }
     final result = await _getHubContentPage(hubId, start: start, size: size, abort: abort);
     return LibraryPage<MediaItem>(
-      items: result.items.map((m) => PlexMappers.mediaItem(m)).toList(),
+      items: await _serverOnlyItems(result.items.map((m) => PlexMappers.mediaItem(m)).toList()),
       totalCount: result.totalSize,
       offset: start ?? 0,
     );
@@ -4775,6 +4802,7 @@ class PlexClient
 
   @override
   String externalImageUrl(String url, {int? width, int? height, bool cover = true}) {
+    if (ServerOnlyPolicy.enabled) return getThumbnailUrl(url);
     final token = config.token;
     if (token == null || (width == null && height == null)) return url;
     final encoded = Uri.encodeComponent(url);

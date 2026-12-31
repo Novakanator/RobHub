@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -106,7 +107,7 @@ class TvSpotlightScaffold extends StatelessWidget {
         : baseSpotlightBottom;
     final maxSpotlightBottom = (size.height - spotlightTop - (96 * scale)).clamp(0.0, double.infinity).toDouble();
     final spotlightBottom = desiredSpotlightBottom > maxSpotlightBottom ? maxSpotlightBottom : desiredSpotlightBottom;
-    final spotlightLeft = (24 * scale).clamp(18.0, 40.0).toDouble();
+    final spotlightLeft = ((ServerOnlyPolicy.enabled ? 34 : 24) * scale).clamp(18.0, 56.0).toDouble();
 
     return Material(
       color: Theme.of(context).scaffoldBackgroundColor,

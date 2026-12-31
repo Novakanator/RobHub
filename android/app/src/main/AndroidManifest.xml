@@ -32,10 +32,10 @@
     <uses-feature android:name="android.hardware.type.automotive" android:required="false" />
 
     <application
-        android:label="Plezy"
+        android:label="RobHub"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher"
-        android:banner="@drawable/tv_banner"
+        android:icon="@drawable/robhub_launcher"
+        android:banner="@drawable/robhub_banner"
         android:appCategory="video"
         android:largeHeap="true"
         android:networkSecurityConfig="@xml/network_security_config"
@@ -43,6 +43,7 @@
         <!-- Driver-distraction state on Android Automotive OS. Optional: the platform library is
              absent on every other form factor, and CarRestrictionsMonitor falls back silently. -->
         <uses-library android:name="android.car" android:required="false" />
+        <meta-data android:name="io.sentry.auto-init" android:value="false" />
         <!-- The activity itself has no launcher entry: the launcher components are the aliases
              below, so the app icon can be switched by enabling one alias and disabling the rest.
              Deep links stay here so they resolve whichever alias is enabled.
@@ -73,7 +74,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="plezy"/>
+                <data android:scheme="robhub"/>
             </intent-filter>
         </activity>
         <!-- The default icon. Keep this component name forever: it was the launcher activity before
@@ -102,8 +103,8 @@
             android:name=".appicon.midnight"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_midnight"
-            android:banner="@drawable/tv_banner_midnight"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -121,8 +122,8 @@
             android:name=".appicon.ember"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_ember"
-            android:banner="@drawable/tv_banner_ember"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -140,8 +141,8 @@
             android:name=".appicon.paper"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_paper"
-            android:banner="@drawable/tv_banner_paper"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -159,8 +160,8 @@
             android:name=".appicon.oled"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_oled"
-            android:banner="@drawable/tv_banner_oled"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -178,8 +179,8 @@
             android:name=".appicon.line"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_line"
-            android:banner="@drawable/tv_banner_line"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -197,8 +198,8 @@
             android:name=".appicon.ocean"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_ocean"
-            android:banner="@drawable/tv_banner_ocean"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -216,8 +217,8 @@
             android:name=".appicon.ultraviolet"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_ultraviolet"
-            android:banner="@drawable/tv_banner_ultraviolet"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -235,8 +236,8 @@
             android:name=".appicon.matcha"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_matcha"
-            android:banner="@drawable/tv_banner_matcha"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -254,8 +255,8 @@
             android:name=".appicon.sunset"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_sunset"
-            android:banner="@drawable/tv_banner_sunset"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -273,8 +274,8 @@
             android:name=".appicon.gold"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_gold"
-            android:banner="@drawable/tv_banner_gold"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -292,8 +293,8 @@
             android:name=".appicon.titanium"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_titanium"
-            android:banner="@drawable/tv_banner_titanium"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -311,8 +312,8 @@
             android:name=".appicon.glass"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_glass"
-            android:banner="@drawable/tv_banner_glass"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -330,8 +331,8 @@
             android:name=".appicon.crt"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_crt"
-            android:banner="@drawable/tv_banner_crt"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -349,8 +350,8 @@
             android:name=".appicon.vhs"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_vhs"
-            android:banner="@drawable/tv_banner_vhs"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -368,8 +369,8 @@
             android:name=".appicon.synthwave"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_synthwave"
-            android:banner="@drawable/tv_banner_synthwave"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -387,8 +388,8 @@
             android:name=".appicon.pixel"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_pixel"
-            android:banner="@drawable/tv_banner_pixel"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -406,8 +407,8 @@
             android:name=".appicon.neon"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_neon"
-            android:banner="@drawable/tv_banner_neon"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -425,8 +426,8 @@
             android:name=".appicon.sticker"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_sticker"
-            android:banner="@drawable/tv_banner_sticker"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -444,8 +445,8 @@
             android:name=".appicon.ticket"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_ticket"
-            android:banner="@drawable/tv_banner_ticket"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -463,8 +464,8 @@
             android:name=".appicon.pop"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_pop"
-            android:banner="@drawable/tv_banner_pop"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -482,8 +483,8 @@
             android:name=".appicon.strata"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_strata"
-            android:banner="@drawable/tv_banner_strata"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -501,8 +502,8 @@
             android:name=".appicon.facet"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_facet"
-            android:banner="@drawable/tv_banner_facet"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -520,8 +521,8 @@
             android:name=".appicon.tilde"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_tilde"
-            android:banner="@drawable/tv_banner_tilde"
+            android:icon="@drawable/robhub_launcher"
+            android:banner="@drawable/robhub_banner"
             android:targetActivity=".PlezyActivity">
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
@@ -538,7 +539,7 @@
         <!-- END generated app icon aliases -->
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.edde746.plezy.fileprovider"
+            android:authorities="com.novakanator.robhub.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
@@ -549,7 +550,7 @@
              per-URI read grants issued to CATEGORY_HOME packages by WatchNextProvider. -->
         <provider
             android:name=".watchnext.SystemShelfArtworkProvider"
-            android:authorities="com.edde746.plezy.systemshelf.artwork"
+            android:authorities="com.novakanator.robhub.systemshelf.artwork"
             android:exported="false"
             android:grantUriPermissions="true" />
         <receiver

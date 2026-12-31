@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'package:plezy/utils/platform_detector.dart';
 
 class DonationService {
@@ -8,6 +9,6 @@ class DonationService {
   /// mechanism, so the tile is a certification risk there. Every other Windows
   /// build shape and every other platform keeps it.
   static bool get isEnabled {
-    return const bool.fromEnvironment('ENABLE_DONATIONS', defaultValue: false) && !PlatformDetector.isPackagedInstall();
+    return !ServerOnlyPolicy.enabled && const bool.fromEnvironment('ENABLE_DONATIONS', defaultValue: false) && !PlatformDetector.isPackagedInstall();
   }
 }

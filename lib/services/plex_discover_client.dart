@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 
 import 'dart:convert';
@@ -330,6 +331,7 @@ class PlexDiscoverClient {
     Map<String, Object?>? query,
     bool allowNotFound = false,
   }) async {
+    if (ServerOnlyPolicy.enabled) throw UnsupportedError('External Plex catalogs are disabled.');
     final relative = Uri.parse(path);
     if (relative.hasScheme || relative.host.isNotEmpty || !relative.path.startsWith('/')) {
       throw ArgumentError.value(path, 'path', 'Plex Discover paths must stay on the provider host');

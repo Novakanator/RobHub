@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 import '../media/ids.dart';
 import 'dart:io' show Platform;
@@ -854,9 +855,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     return ToolbarScrim(
       child: Row(
         children: [
-          if (!PlatformDetector.isTV())
+          if (ServerOnlyPolicy.enabled || !PlatformDetector.isTV())
             Text(
-              t.discover.title,
+              ServerOnlyPolicy.enabled ? ServerOnlyPolicy.appName : t.discover.title,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(color: foregroundColor, fontWeight: .bold),
             ),
           const Spacer(),
@@ -888,7 +889,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 actions: [
                   FocusableAction(icon: Symbols.refresh_rounded, iconColor: foregroundColor, onPressed: manualRefresh),
                   // Watch Together
-                  FocusableAction(
+                  if (!ServerOnlyPolicy.enabled) FocusableAction(
                     onPressed: openWatchTogether,
                     child: Stack(
                       children: [

@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 
 import 'package:collection/collection.dart';
@@ -138,7 +139,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
   // providers are ever asked.
   final CommunityRatingsLoader _communityRatings = CommunityRatingsLoader();
 
-  List<CatalogSource> get connectedSources => [
+  List<CatalogSource> get connectedSources => ServerOnlyPolicy.enabled ? const [] : [
     ?_trakt.source,
     ?_mal.source,
     ?_anilist.source,
@@ -153,7 +154,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
   /// The connected Seerr source, for the request surfaces (detail-screen
   /// Request action and sheet) that need Seerr's client beyond the
   /// [CatalogSource] interface.
-  SeerrCatalogSource? get seerrSource => _seerr.source;
+  SeerrCatalogSource? get seerrSource => ServerOnlyPolicy.enabled ? null : _seerr.source;
 
   /// The source whose rows the Explore tab shows: the user's persisted pick
   /// when it is still connected, otherwise the first connected source.
@@ -195,6 +196,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
   /// the session; a null [client] (server offline) resolves to nothing without
   /// caching the miss. Invalidated when sources rebind.
   Future<List<WatchlistCandidate>> watchlistCandidatesFor(MediaItem item, {required MediaServerClient? client}) {
+    if (ServerOnlyPolicy.enabled) return Future.value(const []);
     final key = _watchlistItemKey(item);
     final cached = _watchlistCandidateResults[key];
     if (cached != null) return Future.value(cached);
@@ -273,6 +275,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
 
   /// Hydrate the per-profile active-source preference and Plex session.
   Future<void> onActiveProfileChanged(String? userUuid) async {
+    if (ServerOnlyPolicy.enabled) return;
     final generation = ++_profileBindingGeneration;
     _activeUserUuid = userUuid ?? '';
     final prefs = await BaseSharedPreferencesService.sharedCache();
@@ -288,6 +291,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
   /// The active-profile binder announces start/finish even when the profile id
   /// stays unchanged, which is the connection-add/remove seam.
   Future<void> onProfileBindingStateChanged(bool isBinding) async {
+    if (ServerOnlyPolicy.enabled) return;
     final previous = _lastProfileBindingState;
     _lastProfileBindingState = isBinding;
     if (isBinding && previous != true) _plexSessionGeneration++;
@@ -295,6 +299,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
   }
 
   Future<void> _refreshPlexSession({int? profileGeneration, bool clearOnFailure = false}) async {
+    if (ServerOnlyPolicy.enabled) return;
     final expectedProfileGeneration = profileGeneration ?? _profileBindingGeneration;
     final sessionGeneration = ++_plexSessionGeneration;
     PlexDiscoverSession? session;
@@ -348,6 +353,7 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
   /// Proxy-provider update hook: rebuild a source when its catalog client
   /// was rebound (connect/disconnect/profile switch).
   void update(TrackersProvider trackers, SeerrAccountProvider seerr) {
+    if (ServerOnlyPolicy.enabled) return;
     var changed = false;
     changed = _trakt.update(trackers.traktCatalogClient) || changed;
     changed = _mal.update(trackers.malCatalogClient) || changed;

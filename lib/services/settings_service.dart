@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:convert';
 import '../media/ids.dart';
 import '../media/playback_rate.dart';
@@ -635,7 +636,7 @@ class SettingsService extends BaseSharedPreferencesService {
   static const String defaultCreditsPattern = PlaybackExtras.defaultCreditsPattern;
 
   static const enableDebugLogging = BoolPref('enable_debug_logging', onWrite: setLoggerLevel);
-  static const crashReporting = BoolPref('crash_reporting', defaultValue: true);
+  static const crashReporting = BoolPref('crash_reporting', defaultValue: !ServerOnlyPolicy.enabled);
   static const enableHardwareDecoding = BoolPref('enable_hardware_decoding', defaultValue: true);
   static const enableHDR = BoolPref('enable_hdr', defaultValue: true);
   // Linux native video plane only. Defaults to the compositor: photographed on a
@@ -656,7 +657,7 @@ class SettingsService extends BaseSharedPreferencesService {
   static const showHeroSection = BoolPref('show_hero_section', defaultValue: true);
   static const tvFullCardLayout = BoolPref('tv_full_card_layout', defaultValue: false);
   static const focusGlow = BoolPref('focus_glow', defaultValue: true);
-  static const useGlobalHubs = BoolPref('use_global_hubs', defaultValue: true);
+  static const useGlobalHubs = BoolPref('use_global_hubs', defaultValue: !ServerOnlyPolicy.enabled);
   static const showServerNameOnHubs = BoolPref('show_server_name_on_hubs');
   static const groupLibrariesByServer = BoolPref('group_libraries_by_server', defaultValue: true);
   static const sleepTimerDuration = IntPref('sleep_timer_duration', defaultValue: 30);
@@ -873,7 +874,7 @@ class SettingsService extends BaseSharedPreferencesService {
   /// Whether the Explore tab (Plex Discover / tracker catalog rows) is shown
   /// at all. UI-only: catalog sources stay connected so watchlist surfaces
   /// keep working while the tab is hidden.
-  static const showExploreTab = BoolPref('show_explore_tab', defaultValue: true);
+  static const showExploreTab = BoolPref('show_explore_tab', defaultValue: !ServerOnlyPolicy.enabled);
   static const alwaysKeepSidebarOpen = BoolPref('always_keep_sidebar_open');
 
   /// Sidebar Libraries section expansion. Persisted so a collapsed section
@@ -982,7 +983,7 @@ class SettingsService extends BaseSharedPreferencesService {
   static final syncOffsetScope = PlayerSettingScopePref('sync_offset_scope', [audioSyncOffset, subtitleSyncOffset]);
   static final displaySwitchDelay = IntPref('display_switch_delay', transform: (v) => v.clamp(0, 10));
 
-  static ThemeMode _tvAwareThemeModeDefault() => PlatformDetector.isTV() ? ThemeMode.oled : ThemeMode.system;
+  static ThemeMode _tvAwareThemeModeDefault() => ServerOnlyPolicy.enabled ? ThemeMode.dark : (PlatformDetector.isTV() ? ThemeMode.oled : ThemeMode.system);
   static const themeMode = EnumPref<ThemeMode>(
     'theme_mode',
     values: ThemeMode.values,

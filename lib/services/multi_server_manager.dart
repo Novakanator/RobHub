@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 
 import '../media/ids.dart';
@@ -866,6 +867,7 @@ class MultiServerManager {
   /// Adding the second user's connection doesn't close the first user's
   /// client (preserves any in-flight operations on the prior profile).
   Future<bool> addJellyfinConnection(JellyfinConnection connection) async {
+    if (ServerOnlyPolicy.enabled) return false;
     try {
       // Every close path detaches the client from [_jellyfinByCompoundId]
       // before closing it, so a client found here is never mid-close.

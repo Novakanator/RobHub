@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 import '../media/ids.dart';
 import '../media/media_server_client.dart';
@@ -594,7 +595,7 @@ class _MainScreenState extends State<MainScreen>
 
     // Set up Watch Together callbacks immediately (must be synchronous to catch early messages)
     if (!_isOffline) {
-      _setupWatchTogetherCallback();
+      if (!ServerOnlyPolicy.enabled) _setupWatchTogetherCallback();
     }
 
     // Wire profile binder + tracker bootstrap (skip in offline mode)
@@ -1146,7 +1147,7 @@ class _MainScreenState extends State<MainScreen>
     // Seerr authority is independent of media-server reachability and stale
     // content. A grant must recover hidden Request actions on any real resume.
     if (resumedFromBackground && mounted) {
-      unawaited(context.read<SeerrAccountProvider?>()?.refreshUser());
+      if (!ServerOnlyPolicy.enabled) unawaited(context.read<SeerrAccountProvider?>()?.refreshUser());
     }
     final isMobilePlatform = Platform.isAndroid || Platform.isIOS;
     // Short-circuit on resumedFromBackground: the provider is lazy and

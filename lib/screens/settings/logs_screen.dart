@@ -1,3 +1,4 @@
+import '../../plex_alt/server_only_policy.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -485,7 +486,7 @@ class _LogsScreenState extends State<LogsScreen> with MountedSetStateMixin {
                                 tooltip: t.common.refresh,
                                 onPressed: _loadLogs,
                               ),
-                              FocusableAction(
+                              if (!ServerOnlyPolicy.enabled) FocusableAction(
                                 icon: Symbols.upload_rounded,
                                 tooltip: t.logs.uploadLogs,
                                 onPressed: _hasDiagnostics ? _uploadLogs : null,

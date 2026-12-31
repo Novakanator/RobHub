@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -379,6 +380,9 @@ class MediaServerHttpClient {
     }
 
     final uri = _resolveUri(url, queryParameters);
+    if (ServerOnlyPolicy.enabled && ServerOnlyPolicy.isBlockedService(uri)) {
+      throw UnsupportedError('External service is disabled by RobHub');
+    }
     final operation = label ?? method;
 
     final requestAbort = AbortController();

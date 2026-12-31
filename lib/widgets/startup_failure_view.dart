@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -242,7 +243,7 @@ class _StartupFailureViewState extends State<StartupFailureView> {
                       child: Text(t.startup.copyDetails),
                     ),
                   ),
-                  FocusableButton(
+                  if (!ServerOnlyPolicy.enabled) FocusableButton(
                     onPressed: enabled ? () => _uploadDetails() : null,
                     child: OutlinedButton(
                       key: startupFailureUploadKey,

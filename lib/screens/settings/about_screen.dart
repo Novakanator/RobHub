@@ -1,3 +1,4 @@
+import '../../plex_alt/server_only_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:plezy/widgets/app_icon.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -16,7 +17,7 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appName = t.app.title;
+    final appName = ServerOnlyPolicy.enabled ? ServerOnlyPolicy.appName : t.app.title;
 
     return FutureBuilder<AppVersion>(
       future: _appVersionFuture,
@@ -44,7 +45,7 @@ class AboutScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 24),
                         Text(
-                          t.about.appDescription,
+                          ServerOnlyPolicy.enabled ? 'Personal Plex media client based on Plezy (GPL-3.0). Independent and not endorsed by Plex or Plezy.' : t.about.appDescription,
                           style: Theme.of(context).textTheme.bodyLarge,
                           textAlign: TextAlign.center,
                         ),

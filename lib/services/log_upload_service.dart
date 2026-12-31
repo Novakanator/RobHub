@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:convert';
 
 import '../utils/media_server_http_client.dart';
@@ -48,6 +49,7 @@ String constrainLogUploadPayload({required String header, required String logs, 
 /// [payload] must already be redacted and allowlisted by the caller; this
 /// function performs no sanitisation of its own.
 Future<String> uploadDiagnosticText(String payload, {MediaServerHttpClient? client}) async {
+    if (ServerOnlyPolicy.enabled) throw UnsupportedError('Remote diagnostic uploads are disabled.');
   final response = await (client ?? httpClient).post(
     logUploadEndpoint,
     body: payload,

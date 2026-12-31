@@ -1,3 +1,4 @@
+import 'plex_alt/server_only_policy.dart';
 import 'dart:async';
 import 'dart:io' show Directory, Platform, ProcessInfo;
 import 'dart:ui' show AppExitResponse;
@@ -112,7 +113,7 @@ import 'utils/dialogs.dart';
 import 'widgets/dialog_action_button.dart';
 import 'widgets/startup_failure_view.dart';
 
-const bool _enableSentry = bool.fromEnvironment('ENABLE_SENTRY', defaultValue: false);
+const bool _enableSentry = !ServerOnlyPolicy.enabled && bool.fromEnvironment('ENABLE_SENTRY', defaultValue: false);
 const String _sentryDsn = 'https://6a1a6ef8c72140099b2798973c1bfb2f@bugs.plezy.app/1';
 const String gitCommit = String.fromEnvironment('GIT_COMMIT');
 const String _sentryEnvironment = String.fromEnvironment('SENTRY_ENVIRONMENT');
@@ -1030,7 +1031,7 @@ void _startNonessentialInitialization(SettingsService settings) {
     () => initializeDateFormatting(settings.read(SettingsService.appLocale).intlLocaleName, null),
   );
   bestEffort('Download storage', () => DownloadStorageService.instance.initialize(settings));
-  bestEffort('Trackers', TrackerCoordinator.instance.initialize);
+  if (!ServerOnlyPolicy.enabled) bestEffort('Trackers', TrackerCoordinator.instance.initialize);
 
   bestEffort('Legacy image cache cleanup', () async {
     if (settings.read(SettingsService.cleanedOldImageCache)) return;
@@ -1061,7 +1062,7 @@ void _startNonessentialInitialization(SettingsService settings) {
   });
 
   if (PlatformDetector.isDesktopOS()) {
-    bestEffort('Discord RPC', DiscordRPCService.instance.initialize);
+    if (!ServerOnlyPolicy.enabled) bestEffort('Discord RPC', DiscordRPCService.instance.initialize);
     // Detection forks helper processes; resolve it here so the External Player
     // settings page never has to wait on a cold probe.
     bestEffort('External player detection', KnownPlayers.getForCurrentPlatform);
@@ -1970,7 +1971,7 @@ class _AppShell extends StatelessWidget {
                 behavior: HitTestBehavior.translucent,
                 child: InputModeTracker(
                   child: MaterialApp(
-                    title: t.app.title,
+                    title: ServerOnlyPolicy.enabled ? ServerOnlyPolicy.appName : t.app.title,
                     debugShowCheckedModeBanner: false,
                     // The app language, not Flutter's en-US default: every
                     // Text inherits it as the locale that selects CJK glyph

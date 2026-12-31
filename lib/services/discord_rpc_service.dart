@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 
 import 'package:dart_discord_presence/dart_discord_presence.dart';
@@ -102,6 +103,7 @@ class DiscordRPCService {
   final DiscordRPC Function() _rpcFactory;
 
   static bool get isAvailable {
+    if (ServerOnlyPolicy.enabled) return false;
     if (!PlatformDetector.isDesktopOS()) {
       return false;
     }
@@ -127,6 +129,7 @@ class DiscordRPCService {
   }
 
   Future<void> setEnabled(bool enabled) async {
+    if (ServerOnlyPolicy.enabled) return;
     if (_isEnabled == enabled) return;
 
     _isEnabled = enabled;
@@ -146,6 +149,7 @@ class DiscordRPCService {
   /// thumbnail upload uses the neutral [MediaServerClient.thumbnailUrl] /
   /// [MediaServerClient.streamHeaders] surface.
   Future<void> startPlayback(MediaItem metadata, MediaServerClient client) async {
+    if (ServerOnlyPolicy.enabled) return;
     final revision = ++_playbackRevision;
     _currentMetadata = metadata;
     _currentClient = client;
@@ -230,6 +234,7 @@ class DiscordRPCService {
   }
 
   Future<void> _connect() async {
+    if (ServerOnlyPolicy.enabled) return;
     if (_rpc != null) return;
 
     // Bound to this attempt's client so deferred continuations (the initialize

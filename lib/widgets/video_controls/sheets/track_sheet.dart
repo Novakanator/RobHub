@@ -1,3 +1,4 @@
+import '../../../plex_alt/server_only_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -491,7 +492,7 @@ class _SubtitleColumn extends StatelessWidget {
 }
 
 List<Widget> _buildSubtitleSearchFooter(BuildContext context, TrackControlsState state) {
-  if (!state.canSearchSubtitles) return const [];
+  if (ServerOnlyPolicy.enabled || !state.canSearchSubtitles) return const [];
 
   return [
     Divider(height: 1, color: Theme.of(context).dividerColor),

@@ -1,3 +1,4 @@
+import '../../plex_alt/server_only_policy.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -221,7 +222,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
                       _buildAppearanceTile(),
                       _buildPlaybackTile(),
                       if (hasLibraries) _buildManageLibrariesTile(sheetContext),
-                      _buildServicesTile(),
+                      if (!ServerOnlyPolicy.enabled) _buildServicesTile(),
                     ],
                   ),
 
@@ -550,14 +551,14 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
     return SettingsGroup(
       title: t.settings.advanced,
       children: [
-        SettingNavigationTile(
+        if (!ServerOnlyPolicy.enabled) SettingNavigationTile(
           focusNode: _focusTracker.get(_kWatchTogetherRelay),
           icon: Symbols.dns_rounded,
           title: t.settings.watchTogetherRelay,
           subtitle: t.settings.watchTogetherRelayDescription,
           onTap: () => _showRelayUrlDialog(),
         ),
-        SettingSwitchTile(
+        if (!ServerOnlyPolicy.enabled) SettingSwitchTile(
           focusNode: _focusTracker.get(_kCrashReporting),
           pref: settings.SettingsService.crashReporting,
           icon: Symbols.monitoring_rounded,

@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 import 'dart:ui' show lerpDouble;
 import '../media/ids.dart';
@@ -170,8 +171,8 @@ class NavigationRailItem extends StatelessWidget {
     // The collapsed TV rail is a transparent overlay strip; a persistent
     // active pill over artwork is noise there, so it shows focus only.
     final showSelected = isSelected && !suppressSelectedBackground && !(collapsedLayout && PlatformDetector.isTV());
-    if (focused) return t.text.withValues(alpha: showSelected ? selectedFocusAlpha : focusAlpha);
-    if (showSelected) return t.text.withValues(alpha: 0.1);
+    if (focused) return (ServerOnlyPolicy.enabled ? t.accent : t.text).withValues(alpha: showSelected ? selectedFocusAlpha : focusAlpha);
+    if (showSelected) return (ServerOnlyPolicy.enabled ? t.accent : t.text).withValues(alpha: 0.12);
     return null;
   }
 
@@ -438,8 +439,8 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   bool _lastReportedFloatingPanel = false;
   Timer? _collapseTimer;
   static const double collapsedWidth = 80.0;
-  static const double tvCollapsedWidth = 48.0;
-  static const double expandedWidth = 220.0;
+  static const double tvCollapsedWidth = ServerOnlyPolicy.enabled ? 64.0 : 48.0;
+  static const double expandedWidth = ServerOnlyPolicy.enabled ? 240.0 : 220.0;
   static const double _horizontalPadding = 12.0;
   static const double _collapsedHorizontalPadding = 4.0;
   static const double _itemGap = 4.0;
@@ -968,7 +969,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                     // platform (#2079).
                     Positioned.fill(
                       child: AnimatedOpacity(
-                        opacity: PlatformDetector.isTV() && !_isFloatingPanel ? 0.0 : 1.0,
+                        opacity: ServerOnlyPolicy.enabled ? 1.0 : (PlatformDetector.isTV() && !_isFloatingPanel ? 0.0 : 1.0),
                         // Shares the width morph's duration/curve: a shorter
                         // fade strands a fully grown, fully transparent panel
                         // over the content part-way through the collapse.

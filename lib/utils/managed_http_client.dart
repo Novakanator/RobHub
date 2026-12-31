@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 
 import 'package:http/http.dart' as http;
@@ -56,6 +57,9 @@ class ManagedHttpClient extends http.BaseClient implements GracefulHttpClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (ServerOnlyPolicy.enabled && ServerOnlyPolicy.isBlockedService(request.url)) {
+      throw http.ClientException('External service is disabled by RobHub');
+    }
     if (_closing) {
       throw http.ClientException('HTTP client is closing', request.url);
     }

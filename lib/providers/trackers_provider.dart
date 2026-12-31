@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -174,6 +175,7 @@ class TrackersProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   }
 
   Future<void> onActiveProfileChanged(String? newUserUuid) async {
+    if (ServerOnlyPolicy.enabled) return;
     _invalidateConnect();
     final userUuid = newUserUuid ?? '';
     // Drop any in-flight scrobble state and release the resolver (which
@@ -359,7 +361,7 @@ class TrackersProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     TrackerSession? replaces,
     bool Function()? keepQueuedWrites,
   }) async {
-    if (isDisposed || _connecting != null || !identical(slot.session, replaces)) return false;
+    if (ServerOnlyPolicy.enabled || isDisposed || _connecting != null || !identical(slot.session, replaces)) return false;
 
     final service = slot.service;
     final userUuid = _activeUserUuid;

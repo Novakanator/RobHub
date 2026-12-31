@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -79,6 +80,7 @@ class SeerrAccountProvider extends ChangeNotifier with DisposableChangeNotifierM
   /// The connect screen's "Sign in with Plex" needs the same token the
   /// silent re-auth path would use. Null on Jellyfin-only setups.
   Future<String?> resolvePlexToken() async {
+    if (ServerOnlyPolicy.enabled) return null;
     try {
       return await _plexTokenSupplier?.call();
     } catch (e) {
@@ -89,6 +91,7 @@ class SeerrAccountProvider extends ChangeNotifier with DisposableChangeNotifierM
 
   /// Called whenever the active profile changes (or on initial load).
   Future<void> onActiveProfileChanged(String? newUserUuid) async {
+    if (ServerOnlyPolicy.enabled) return;
     if (isDisposed) return;
     final userUuid = newUserUuid ?? '';
     final generation = ++_bindingGeneration;
@@ -109,6 +112,7 @@ class SeerrAccountProvider extends ChangeNotifier with DisposableChangeNotifierM
   Future<void> refreshUser() => _userRefresh.run(_refreshUser);
 
   Future<void> _refreshUser() async {
+    if (ServerOnlyPolicy.enabled) return;
     if (isDisposed) return;
     final client = _catalogClient;
     if (client == null) return;
@@ -121,6 +125,7 @@ class SeerrAccountProvider extends ChangeNotifier with DisposableChangeNotifierM
 
   /// Persist and bind a session the connect screen established.
   Future<void> adoptSession(SeerrSession session) async {
+    if (ServerOnlyPolicy.enabled) return;
     if (isDisposed) return;
     final userUuid = _activeUserUuid;
     final generation = ++_bindingGeneration;

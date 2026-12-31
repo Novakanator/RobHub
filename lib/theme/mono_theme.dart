@@ -1,3 +1,4 @@
+import '../plex_alt/server_only_policy.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -71,12 +72,12 @@ class MonoPalette {
     accent: Color(0xFF111111),
   );
   static const dark = MonoPalette(
-    bg: Color(0xFF0E0F12),
-    surface: Color(0xFF15171C),
-    outline: Color(0x1FFFFFFF),
-    text: Color(0xFFEDEDED),
-    textMuted: Color(0x99EDEDED),
-    accent: Color(0xFFEDEDED),
+    bg: ServerOnlyPolicy.enabled ? Color(0xFF0B1421) : Color(0xFF0E0F12),
+    surface: ServerOnlyPolicy.enabled ? Color(0xFF172637) : Color(0xFF15171C),
+    outline: ServerOnlyPolicy.enabled ? Color(0x335A819B) : Color(0x1FFFFFFF),
+    text: ServerOnlyPolicy.enabled ? Color(0xFFF3F7FA) : Color(0xFFEDEDED),
+    textMuted: ServerOnlyPolicy.enabled ? Color(0xB3D8E6EF) : Color(0x99EDEDED),
+    accent: ServerOnlyPolicy.enabled ? Color(0xFF64E3C2) : Color(0xFFEDEDED),
   );
   static const oled = MonoPalette(
     bg: Color(0xFF000000), // Pure black for OLED
@@ -256,7 +257,9 @@ ThemeData _buildMonoTheme(MonoPalette c, {required TargetPlatform platform}) {
     foregroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled) ? c.text.withValues(alpha: 0.38) : onAccent,
     ),
-    shape: const WidgetStatePropertyAll(StadiumBorder()),
+    shape: WidgetStatePropertyAll<OutlinedBorder>(ServerOnlyPolicy.enabled
+        ? const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12)))
+        : const StadiumBorder()),
   );
 
   final base = ThemeData(

@@ -1,3 +1,4 @@
+import '../../plex_alt/server_only_policy.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -119,6 +120,7 @@ class TrackerCoordinator {
   void debugUseScrobbleClock(DateTime Function()? clock) => _clock = clock ?? DateTime.now;
 
   Future<void> initialize() async {
+    if (ServerOnlyPolicy.enabled) return;
     await Future.wait(_trackers.map((t) => t.initialize()));
   }
 
@@ -149,6 +151,7 @@ class TrackerCoordinator {
   /// fire-and-forget, and a queue that cannot be read or written this time simply
   /// waits for the next trigger.
   Future<void> flushWriteQueue() async {
+    if (ServerOnlyPolicy.enabled) return;
     final scope = _currentScope;
     try {
       await _writeQueue.flush(
@@ -178,6 +181,7 @@ class TrackerCoordinator {
   }
 
   Future<void> startPlayback(MediaItem metadata, MediaServerClient client, {bool isLive = false}) async {
+    if (ServerOnlyPolicy.enabled) return;
     final revision = ++_playbackRevision;
     if (isLive) {
       _reset();
@@ -282,6 +286,7 @@ class TrackerCoordinator {
   Future<void> markUnwatched(MediaItem item, MediaServerClient client) => _markManual(item, client, watched: false);
 
   Future<void> _markManual(MediaItem item, MediaServerClient client, {required bool watched}) async {
+    if (ServerOnlyPolicy.enabled) return;
     try {
       await _applyManualMark(item, client, watched: watched);
     } catch (e) {
@@ -430,6 +435,7 @@ class TrackerCoordinator {
   /// playback as watched, because only the tracker knows whether its own stop
   /// already recorded that.
   Future<void> stopPlayback() async {
+    if (ServerOnlyPolicy.enabled) return;
     ++_playbackRevision;
     final ctx = _ctx;
     final watched = _thresholdCrossed || _timeline.watchedThresholdReached;

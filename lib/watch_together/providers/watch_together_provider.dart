@@ -1,3 +1,4 @@
+import '../../plex_alt/server_only_policy.dart';
 import 'dart:async';
 
 import 'package:clock/clock.dart';
@@ -250,6 +251,7 @@ class WatchTogetherProvider extends ChangeNotifier {
   String? get profileId => _profileId();
 
   Future<owp.WatchParty<WatchCopy>> _newParty() async {
+    if (ServerOnlyPolicy.enabled) throw UnsupportedError('External watch party services are disabled.');
     await _closeParty();
     final name = _sanitizedName(_displayName());
     final party = _partyFactory(relays: _currentRelays(), client: await _clientName(), name: name, resolver: _resolver);
