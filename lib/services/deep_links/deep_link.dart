@@ -2,6 +2,7 @@ import '../../media/ids.dart';
 import '../../media/media_kind.dart';
 import '../../models/livetv_channel.dart';
 import '../../profiles/profile.dart';
+import '../../plex_alt/server_only_policy.dart';
 import '../../screens/video_player/live_tv_session_args.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/external_ids.dart';
@@ -48,7 +49,7 @@ sealed class DeepLink {
     return switch (uri.host.toLowerCase()) {
       OpenLink.host => OpenLink(profile: profile),
       PlayLink.host => PlayLink._parse(params, profile),
-      LiveLink.host => LiveLink._parse(params, profile),
+      LiveLink.host => ServerOnlyPolicy.enabled ? null : LiveLink._parse(params, profile),
       ExternalPlayerReturnLink.host => ExternalPlayerReturnLink(uri),
       _ => null,
     };

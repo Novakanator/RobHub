@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:plezy/connection/connection.dart';
 import 'package:plezy/database/app_database.dart';
 import 'package:plezy/media/ids.dart';
+import 'package:plezy/plex_alt/server_only_policy.dart';
 import 'package:plezy/providers/multi_server_provider.dart';
 import 'package:plezy/services/data_aggregation_service.dart';
 import 'package:plezy/services/multi_server_manager.dart';
@@ -319,12 +320,23 @@ void main() {
 
       Future<MultiServerProvider> providerWithFoundDvr() async {
         manager.debugRegisterClientForTesting(dvrClient());
-        final p = MultiServerProvider(manager, aggregation);
+        final p = MultiServerProvider(manager, aggregation, discoverDvrs: true);
         addTearDown(p.dispose);
         await p.checkLiveTvAvailability();
         expect(p.liveTvServers.map((s) => s.dvrKey), ['dvr-1']);
         return p;
       }
+
+      test('RobHub does not probe a connected server for DVR channels', () async {
+        var probes = 0;
+        duringProbe = () async { probes++; };
+        manager.debugRegisterClientForTesting(dvrClient());
+        final p = MultiServerProvider(manager, aggregation);
+        addTearDown(p.dispose);
+        await p.checkLiveTvAvailability();
+        expect(probes, 0);
+        expect(p.liveTvServers, isEmpty);
+      }, skip: !ServerOnlyPolicy.enabled);
 
       test('a transient failure keeps the DVR the last check found', () async {
         final p = await providerWithFoundDvr();
@@ -431,7 +443,7 @@ void main() {
           ),
           online: false,
         );
-        final p = MultiServerProvider(manager, aggregation);
+        final p = MultiServerProvider(manager, aggregation, discoverDvrs: true);
         addTearDown(p.dispose);
         p.setVisibleServerIds({'srv-1'});
         manager.updateServerStatus(ServerId('srv-1'), true);

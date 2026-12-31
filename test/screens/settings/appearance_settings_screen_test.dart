@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/strings.g.dart';
+import 'package:plezy/plex_alt/server_only_policy.dart';
 import 'package:plezy/providers/theme_provider.dart';
 import 'package:plezy/screens/settings/appearance_settings_screen.dart';
 import 'package:plezy/screens/settings/theme_settings_screen.dart';
@@ -47,9 +48,13 @@ void main() {
     ]) {
       expect(find.text(group), findsOneWidget, reason: 'group $group missing');
     }
-    final scrollable = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(find.text(t.settings.liveTv), 500, scrollable: scrollable);
-    expect(find.text(t.settings.liveTvDefaultFavorites), findsOneWidget);
+    if (ServerOnlyPolicy.enabled) {
+      expect(find.text(t.settings.liveTvDefaultFavorites), findsNothing);
+    } else {
+      final scrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(find.text(t.settings.liveTv), 500, scrollable: scrollable);
+      expect(find.text(t.settings.liveTvDefaultFavorites), findsOneWidget);
+    }
     // Moved away: profile prompt and performance overlay no longer live here.
     expect(find.text(t.settings.requireProfileSelectionOnOpen), findsNothing);
     expect(find.text(t.settings.autoHidePerformanceOverlay), findsNothing);

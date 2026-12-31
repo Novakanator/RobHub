@@ -31,7 +31,7 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: RobHub regression tests
-        run: flutter test --dart-define=PLEX_ALT_SERVER_ONLY=true test/plex_alt test/theme/mono_theme_test.dart
+        run: flutter test --dart-define=PLEX_ALT_SERVER_ONLY=true test/plex_alt test/theme/mono_theme_test.dart test/providers/multi_server_provider_test.dart
       - name: Build Android preview (development signing only)
         env:
           ROBHUB_PREVIEW: 'true'

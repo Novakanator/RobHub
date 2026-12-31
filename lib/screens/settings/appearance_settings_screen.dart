@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
+import '../../plex_alt/server_only_policy.dart';
 import '../../providers/catalog_sources_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/settings_service.dart' hide ThemeMode;
@@ -35,7 +36,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
   Widget _buildContent(BuildContext context) {
     // Nullable watch: hosts without the profile session scope (tests) simply
     // never show the Explore toggle, mirroring the tab's own visibility.
-    final hasExplore = context.watch<CatalogSourcesProvider?>()?.hasAnySource ?? false;
+    final hasExplore = !ServerOnlyPolicy.enabled && (context.watch<CatalogSourcesProvider?>()?.hasAnySource ?? false);
     return SettingsPage(
       title: Text(t.settings.appearance),
       children: [
@@ -172,7 +173,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
           ],
         ),
 
-        SettingsGroup(
+        if (!ServerOnlyPolicy.enabled) SettingsGroup(
           title: t.settings.liveTv,
           children: [
             SettingSwitchTile(

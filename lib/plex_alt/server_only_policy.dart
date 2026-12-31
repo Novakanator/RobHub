@@ -3,6 +3,10 @@ abstract final class ServerOnlyPolicy {
   static const enabled = bool.fromEnvironment('PLEX_ALT_SERVER_ONLY', defaultValue: true);
   static const appName = enabled ? 'RobHub' : 'Plezy';
 
+  // Only the Live TV tab exposes Plex's free streams. Never treat this as
+  // permission for the media client to access the Plex web catalog.
+  static bool showLiveTv({required bool hasDvr}) => enabled || hasDvr;
+
   static bool isLocalHubKey(String key) {
     final uri = Uri.tryParse(key);
     return uri != null && !uri.hasScheme && uri.host.isEmpty &&

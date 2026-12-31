@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../media/media_server_client.dart';
 import '../models/livetv_dvr.dart';
+import '../plex_alt/server_only_policy.dart';
 import '../mixins/disposable_change_notifier_mixin.dart';
 import '../services/plex_client.dart';
 import '../services/data_aggregation_service.dart';
@@ -136,6 +137,7 @@ class MultiServerProvider extends ChangeNotifier with DisposableChangeNotifierMi
   }
 
   void _refreshLiveTvAvailabilitySoon() {
+    if (!_discoverDvrs) return;
     scheduleMicrotask(() {
       if (!isDisposed) unawaited(checkLiveTvAvailability());
     });
@@ -149,7 +151,13 @@ class MultiServerProvider extends ChangeNotifier with DisposableChangeNotifierMi
     _hasLiveTv = servers.isNotEmpty;
   }
 
-  MultiServerProvider(this._serverManager, this._aggregationService) {
+  final bool _discoverDvrs;
+
+  MultiServerProvider(
+    this._serverManager,
+    this._aggregationService, {
+    bool discoverDvrs = !ServerOnlyPolicy.enabled,
+  }) : _discoverDvrs = discoverDvrs {
     // Listen to server status changes
     _statusSubscription = _serverManager.statusStream.listen((_) {
       _promoteOnlineExpectedServers();
@@ -171,7 +179,7 @@ class MultiServerProvider extends ChangeNotifier with DisposableChangeNotifierMi
       // Re-check Live TV when a server came online, or when a server answers
       // through another client or session than the last check probed: an
       // in-place profile switch leaves the online set unchanged.
-      if (hasNewServer || currentOnline.any(_liveTvProbeOutdated)) {
+      if (_discoverDvrs && (hasNewServer || currentOnline.any(_liveTvProbeOutdated))) {
         checkLiveTvAvailability();
       }
     });
@@ -294,6 +302,7 @@ class MultiServerProvider extends ChangeNotifier with DisposableChangeNotifierMi
   /// flat channel list per server (synthesized into one [LiveTvServerInfo]
   /// whose backend-derived `dvrKey` keeps the UI's per-DVR identity stable).
   Future<void> checkLiveTvAvailability() async {
+    if (!_discoverDvrs) return;
     if (isDisposed) return;
     final generation = ++_liveTvCheckGeneration;
     final newLiveTvServers = <LiveTvServerInfo>[];
