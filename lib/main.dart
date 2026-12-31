@@ -2513,7 +2513,6 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    const coralColor = Color(0xFFE5A00D);
     final height = MediaQuery.sizeOf(context).height;
     // The stacked layout below hangs its two rows off fixed ±170/180 offsets from the middle, which
     // needs roughly 700 logical pixels of height. A car at a large interface scale — and a phone in
@@ -2536,7 +2535,7 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: coralColor),
+                            child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : _buildServerStatusList(context),
                   ),
@@ -2562,7 +2561,7 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: coralColor),
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : _buildServerStatusList(context),
             ),

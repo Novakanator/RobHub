@@ -352,12 +352,13 @@ android {
 
   buildTypes {
     release {
-      // Only use release signing if key.properties exists (not in CI/CD)
-      val keystorePropertiesFile = rootProject.file("key.properties")
-      if (keystorePropertiesFile.exists()) {
+      // Preview runners use a disposable test certificate. Never silently use
+      // a debug certificate for a production release.
+      if (System.getenv("ROBHUB_PREVIEW") == "true") {
+        signingConfig = signingConfigs.getByName("debug")
+      } else if (rootProject.file("key.properties").exists()) {
         signingConfig = signingConfigs.getByName("release")
       }
-      // If key.properties doesn't exist, it will use debug signing for CI builds
       ndk {
         debugSymbolLevel = "FULL"
       }

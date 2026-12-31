@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/plex_alt/server_only_policy.dart';
 import 'package:plezy/providers/theme_provider.dart';
 import 'package:plezy/services/settings_service.dart' as settings;
 import 'package:plezy/theme/mono_theme.dart';
@@ -42,9 +43,18 @@ void main() {
     expect(identical(dark, oled), isFalse);
     expect(light.brightness, Brightness.light);
     expect(dark.brightness, Brightness.dark);
-    // OLED is the pure-black variant, which is the whole reason it exists.
+    // RobHub Dark and OLED share the canvas, but use distinct controls.
     expect(oled.scaffoldBackgroundColor, const Color(0xFF000000));
-    expect(dark.scaffoldBackgroundColor, isNot(const Color(0xFF000000)));
+    if (ServerOnlyPolicy.enabled) {
+      expect(dark.scaffoldBackgroundColor, Colors.black);
+      expect(dark.colorScheme.surface, const Color(0xFF101010));
+      expect(dark.colorScheme.primary, const Color(0xFFFFB800));
+      expect(dark.colorScheme.onPrimary, Colors.black);
+      expect(dark.colorScheme.onSurface, Colors.white);
+      expect(dark.focusColor, dark.colorScheme.primary.withValues(alpha: 0.12));
+    } else {
+      expect(dark.scaffoldBackgroundColor, isNot(Colors.black));
+    }
   });
 
   test('the cache keys on palette colours, not instance identity', () {
@@ -88,15 +98,16 @@ void main() {
     }
   });
 
-  test('built-in palettes stay monochrome: accent is the text colour', () {
+  test('built-in palettes carry the intended accent through controls and tokens', () {
     for (final MapEntry(key: name, value: palette) in _builtIns.entries) {
       final theme = monoTheme(palette);
       final tokens = theme.extension<MonoTokens>()!;
       final button = theme.filledButtonTheme.style!;
-      expect(palette.accent, palette.text, reason: name);
-      expect(tokens.accent, tokens.text, reason: name);
-      expect(theme.colorScheme.primary, palette.text, reason: name);
-      expect(button.backgroundColor!.resolve(const {}), palette.text, reason: name);
+      final expected = ServerOnlyPolicy.enabled && name == 'dark' ? const Color(0xFFFFB800) : palette.text;
+      expect(palette.accent, expected, reason: name);
+      expect(tokens.accent, expected, reason: name);
+      expect(theme.colorScheme.primary, expected, reason: name);
+      expect(button.backgroundColor!.resolve(const {}), expected, reason: name);
       expect(theme.colorScheme.surfaceTint, palette.text, reason: name);
     }
     // The colour drawn on a filled button is unchanged: page background on

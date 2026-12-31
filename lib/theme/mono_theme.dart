@@ -59,7 +59,7 @@ class MonoPalette {
   final Color textMuted;
 
   /// Primary, filled buttons, switches, sliders, progress, selection and the
-  /// focus ring. The built-ins set it to [text], which keeps them monochrome.
+  /// focus ring. RobHub uses a gold accent on the default dark palette.
   final Color accent;
 
   // Neutral greys tuned for crisp contrast.
@@ -72,12 +72,12 @@ class MonoPalette {
     accent: Color(0xFF111111),
   );
   static const dark = MonoPalette(
-    bg: ServerOnlyPolicy.enabled ? Color(0xFF0B1421) : Color(0xFF0E0F12),
-    surface: ServerOnlyPolicy.enabled ? Color(0xFF172637) : Color(0xFF15171C),
-    outline: ServerOnlyPolicy.enabled ? Color(0x335A819B) : Color(0x1FFFFFFF),
-    text: ServerOnlyPolicy.enabled ? Color(0xFFF3F7FA) : Color(0xFFEDEDED),
-    textMuted: ServerOnlyPolicy.enabled ? Color(0xB3D8E6EF) : Color(0x99EDEDED),
-    accent: ServerOnlyPolicy.enabled ? Color(0xFF64E3C2) : Color(0xFFEDEDED),
+    bg: ServerOnlyPolicy.enabled ? Color(0xFF000000) : Color(0xFF0E0F12),
+    surface: ServerOnlyPolicy.enabled ? Color(0xFF101010) : Color(0xFF15171C),
+    outline: ServerOnlyPolicy.enabled ? Color(0x33FFFFFF) : Color(0x1FFFFFFF),
+    text: ServerOnlyPolicy.enabled ? Color(0xFFFFFFFF) : Color(0xFFEDEDED),
+    textMuted: ServerOnlyPolicy.enabled ? Color(0xFFB8B8B8) : Color(0x99EDEDED),
+    accent: ServerOnlyPolicy.enabled ? Color(0xFFFFB800) : Color(0xFFEDEDED),
   );
   static const oled = MonoPalette(
     bg: Color(0xFF000000), // Pure black for OLED
@@ -308,7 +308,7 @@ ThemeData _buildMonoTheme(MonoPalette c, {required TargetPlatform platform}) {
     highlightColor: Colors.transparent,
     // Explicit mono-derived tile highlights: ListTile's native focus/hover
     // fill is the dpad focus visual inside M3E grouped-list cards.
-    focusColor: c.text.withValues(alpha: 0.12),
+    focusColor: (ServerOnlyPolicy.enabled ? c.accent : c.text).withValues(alpha: 0.12),
     hoverColor: c.text.withValues(alpha: 0.05),
     dividerColor: c.outline,
     scaffoldBackgroundColor: c.bg,

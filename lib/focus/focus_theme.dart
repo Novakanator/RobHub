@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../plex_alt/server_only_policy.dart';
 import '../services/device_performance.dart';
 import '../theme/mono_tokens.dart';
 import '../utils/platform_detector.dart';
@@ -108,7 +109,7 @@ class FocusTheme {
     );
   }
 
-  /// A subtler text-derived fill (12%, the theme's ListTile `focusColor`)
+  /// A subtler theme-derived fill (12%, the theme's ListTile `focusColor`)
   /// than [focusBackgroundDecoration]. This is the mono convention used by
   /// [TrackRow], the navigation rail, and the music player surfaces.
   static BoxDecoration textFillFocusDecoration(
@@ -119,7 +120,9 @@ class FocusTheme {
   }) {
     return BoxDecoration(
       borderRadius: radii ?? BorderRadius.circular(borderRadius),
-      color: isFocused ? tokens(context).text.withValues(alpha: 0.12) : Colors.transparent,
+      color: isFocused
+          ? (ServerOnlyPolicy.enabled ? tokens(context).accent : tokens(context).text).withValues(alpha: 0.12)
+          : Colors.transparent,
     );
   }
 }

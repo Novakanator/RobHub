@@ -5,7 +5,7 @@ RobHub is an independent GPL-3.0 fork of Plezy, with user-approved Plex-only beh
 ## Changes
 - Server-only flavor enabled by default. Blocks non-Plex connection creation and restoration, external Plex Discover catalog requests, tracker profile hydration and playback scrobbling, Seerr requests, Discord presence, log uploads and public watch-party creation. Sentry startup is disabled, plus Android automatic initialization metadata; donation/purchase UI disabled. Known external service origins blocked by common Dart HTTP transports. Keep Plex auth, local/remote connections, authorized media playback, progress sync, system-shelf and local diagnostic logs.
 - Home recommendations use per-library server hubs only; Continue Watching, search and hub items must match server library section IDs and numeric PMS rating keys. Search explicitly declines external media. External artwork URL/token forwarding is restricted to the configured server origin. This may omit individually shared items without a section ID, or artwork hosted on external URLs.
-- UI: slate/teal default theme, improved expanded/collapsed rail, accent focus, compact squared buttons, RobHub brand and TV launcher banner. Retains existing functional movie/details/player structure and remote navigation. This is an initial distinct style, not a pixel-copy of Plex.
+- UI: black default background, charcoal surfaces and golden-yellow (#FFB800) selection, progress and controls, improved expanded/collapsed rail, accent focus, compact squared buttons, RobHub brand and TV launcher banner. Retains existing functional movie/details/player structure and remote navigation. This is an initial distinct style, not a pixel-copy of Plex.
 - Android package com.novakanator.robhub, provider authorities and Android deep-link scheme changed. Separate launcher artwork. Cross-platform code remains but non-Android launcher/bundle identifiers and native deep links are not yet rebranded/tested.
 - Upstream update service stays disabled pending a signed RobHub update path. Debug/preview APKs must not be treated as stable or automatically updated.
 
@@ -17,7 +17,7 @@ Run:
 ```sh
 flutter pub get --enforce-lockfile --no-example
 flutter analyze --no-fatal-infos --no-fatal-warnings
-flutter test --dart-define=PLEX_ALT_SERVER_ONLY=true test/plex_alt
-flutter build apk --release --split-per-abi --build-name=0.1.0 --build-number=1 --dart-define=PLEX_ALT_SERVER_ONLY=true --dart-define=ENABLE_SENTRY=false --dart-define=ENABLE_DONATIONS=false --dart-define=ENABLE_UPDATE_CHECK=false
+flutter test --dart-define=PLEX_ALT_SERVER_ONLY=true test/plex_alt test/theme/mono_theme_test.dart
+ROBHUB_PREVIEW=true flutter build apk --release --split-per-abi --build-name=0.1.0 --build-number=1 --dart-define=PLEX_ALT_SERVER_ONLY=true --dart-define=ENABLE_SENTRY=false --dart-define=ENABLE_DONATIONS=false --dart-define=ENABLE_UPDATE_CHECK=false
 ```
-Preview APKs may use a debug signing key; production signing is separate and requires a persistent RobHub-specific key. Upstream parity tests may be run with `--dart-define=PLEX_ALT_SERVER_ONLY=false` (some Android native identities deliberately differ). Test both ONN devices with authorized Plex media before public release. Verify startup, home, libraries, search, direct play, fallback transcode, audio/subtitle selection, progress sync, profiles, remote playback and network destinations. 
+Preview CI uses an ephemeral debug signing key. A later preview may require uninstalling the previous preview, which clears app data. Production updates will require a persistent RobHub-specific key. Upstream parity tests may be run with `--dart-define=PLEX_ALT_SERVER_ONLY=false` (some Android native identities deliberately differ). Test both ONN devices with authorized Plex media before public release. Verify startup, home, libraries, search, direct play, fallback transcode, audio/subtitle selection, progress sync, profiles, remote playback and network destinations. 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../plex_alt/server_only_policy.dart';
 import '../utils/initials_palette.dart';
 import '../utils/media_image_helper.dart';
 import '../widgets/app_icon.dart';
@@ -84,11 +85,16 @@ class ProfileAvatar extends StatelessWidget {
 
   Widget _initialFallback(ThemeData theme, Profile p) {
     return Container(
-      color: colorForName(p.displayName, theme),
+      color: ServerOnlyPolicy.enabled ? theme.colorScheme.primary : colorForName(p.displayName, theme),
       alignment: .center,
       child: Text(
         initialOf(p.displayName),
-        style: TextStyle(color: Colors.white, fontSize: size * 0.42, fontWeight: .w600, height: 1.0),
+        style: TextStyle(
+          color: ServerOnlyPolicy.enabled ? theme.colorScheme.onPrimary : Colors.white,
+          fontSize: size * 0.42,
+          fontWeight: .w600,
+          height: 1.0,
+        ),
       ),
     );
   }

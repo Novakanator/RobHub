@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import '../../../media/media_source_info.dart';
+import '../../../plex_alt/server_only_policy.dart';
 import '../../../mpv/models.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../focus/focusable_wrapper.dart';
@@ -385,7 +386,7 @@ class _TimelineSliderState extends State<TimelineSlider> {
                       min: 0.0,
                       max: max,
                       onChanged: _noopSliderChanged,
-                      activeColor: Colors.white,
+                      activeColor: ServerOnlyPolicy.enabled ? Theme.of(context).colorScheme.primary : Colors.white,
                       inactiveColor: Colors.transparent,
                     ),
                   ),

@@ -1146,7 +1146,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
         overflow: .ellipsis,
         maxLines: 1,
       ),
-      labelColor: isSelected ? t.text : t.textMuted,
+      labelColor: isSelected ? (ServerOnlyPolicy.enabled ? t.accent : t.text) : t.textMuted,
       collapsedLabel: label,
       isSelected: isSelected,
       isCollapsed: isCollapsed,
@@ -1270,7 +1270,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     final isLoading = librariesProvider.isLoading;
     final isLibrariesTabSelected = widget.selectedTab == NavigationTabId.libraries;
     final allEmpty = visibleRows.isEmpty && hiddenLibraryCount == 0;
-    final headerLabelColor = isLibrariesTabSelected ? t.text : t.textMuted;
+    final headerLabelColor = isLibrariesTabSelected ? (ServerOnlyPolicy.enabled ? t.accent : t.text) : t.textMuted;
 
     Widget buildChevron(double opacity) {
       return AppIcon(
@@ -1522,7 +1522,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
             style: TextStyle(
               fontSize: 13,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-              color: isSelected ? t.text : t.textMuted,
+              color: isSelected ? (ServerOnlyPolicy.enabled ? t.accent : t.text) : t.textMuted,
             ),
             overflow: .ellipsis,
           ),

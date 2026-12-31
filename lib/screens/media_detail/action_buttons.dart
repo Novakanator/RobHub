@@ -120,8 +120,8 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
     // In keyboard/d-pad mode, focused buttons get a prominent style.
     // overlayColor is set to transparent to prevent the Material focus
     // overlay from dimming the background color we set.
-    final focusBg = colorScheme.inverseSurface;
-    final focusFg = colorScheme.onInverseSurface;
+    final focusBg = ServerOnlyPolicy.enabled ? colorScheme.primary : colorScheme.inverseSurface;
+    final focusFg = ServerOnlyPolicy.enabled ? colorScheme.onPrimary : colorScheme.onInverseSurface;
     final tonalBg = colorScheme.secondaryContainer;
     final idleBg = isTv ? tonalBg.withValues(alpha: 0.38) : tonalBg;
     final tonalFg = colorScheme.onSecondaryContainer;
