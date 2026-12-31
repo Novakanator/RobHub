@@ -1,0 +1,62 @@
+name: RobHub Android preview
+on:
+  push:
+    branches: [dev/server-only]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: robhub-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    if: github.repository == 'Novakanator/RobHub' && github.ref == 'refs/heads/dev/server-only'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          flutter-version: '3.47.1'
+          cache: true
+      - name: Get locked dependencies
+        run: flutter pub get --enforce-lockfile --no-example
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: RobHub regression tests
+        run: flutter test --dart-define=PLEX_ALT_SERVER_ONLY=true test/plex_alt
+      - name: Build Android preview (development signing only)
+        run: >-
+          flutter build apk --release --split-per-abi --no-pub
+          --build-name=0.1.0 --build-number=${{ github.run_number }}
+          --dart-define=PLEX_ALT_SERVER_ONLY=true
+          --dart-define=ENABLE_SENTRY=false
+          --dart-define=ENABLE_DONATIONS=false
+          --dart-define=ENABLE_UPDATE_CHECK=false
+          --dart-define=GIT_COMMIT=${{ github.sha }}
+      - name: Verify package and certificate, generate checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p preview
+          TOOLS="$ANDROID_HOME/build-tools/36.1.0"
+          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
+            test -f "$apk"
+            "$TOOLS/aapt" dump badging "$apk" | grep -F "package: name='com.novakanator.robhub'"
+            "$TOOLS/apksigner" verify --print-certs "$apk"
+            cp "$apk" "preview/RobHub-${apk##*/}"
+          done
+          cd preview
+          sha256sum *.apk > SHA256SUMS
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: RobHub-Android-preview
+          path: preview/
+          if-no-files-found: error
