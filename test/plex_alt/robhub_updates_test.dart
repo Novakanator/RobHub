@@ -56,6 +56,8 @@ class _Fake extends RobHubUpdates {
 }
 
 Future<void> _open(WidgetTester tester, _Fake service, {bool automatic = false}) async {
+  // A test binding has no Android activity to send the foreground event.
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   await tester.pumpWidget(MaterialApp(
     theme: monoTheme(MonoPalette.dark),
     home: Builder(builder: (context) => Scaffold(body: TextButton(
@@ -186,6 +188,21 @@ void main() {
     expect(service.installs, 2);
     expect(service.downloads, 1);
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('a backgrounded app saves the update until the user retries in the foreground', (tester) async {
+    final service = _Fake()..permission = true;
+    await _open(tester, service, automatic: true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await _tap(tester, 'Download & Install');
+    expect(service.installs, 0);
+    expect(find.text('Update downloaded'), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(service.installs, 0);
+    await _tap(tester, 'Install');
+    expect(service.installs, 1);
+    expect(service.downloads, 1);
   });
 
   testWidgets('a previously downloaded APK can be installed offline', (tester) async {
