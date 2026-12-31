@@ -25,6 +25,7 @@ import '../focus/focusable_button.dart';
 import '../focus/focusable_text_field.dart';
 import '../focus/key_event_utils.dart';
 import '../media/media_backend.dart';
+import '../plex_alt/server_only_policy.dart';
 import '../media/media_browser_dialect.dart';
 import '../navigation/profile_session_screen.dart';
 import '../utils/navigation_transitions.dart';
@@ -235,6 +236,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _connectToMediaBrowser(MediaBrowserDialect dialect) async {
+    if (ServerOnlyPolicy.enabled) return;
     if (!await _prepareDatabaseRecoveryForSignIn()) return;
     if (!mounted) return;
     final added = await Navigator.push<bool>(
@@ -417,42 +419,44 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 24),
-        Row(
-          children: [
-            Expanded(child: Divider(color: Theme.of(context).colorScheme.outlineVariant)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                t.auth.or,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)),
+        if (!ServerOnlyPolicy.enabled) ...[
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(child: Divider(color: Theme.of(context).colorScheme.outlineVariant)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  t.auth.or,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)),
+                ),
               ),
-            ),
-            Expanded(child: Divider(color: Theme.of(context).colorScheme.outlineVariant)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        FocusableButton(
-          onPressed: connectToJellyfin,
-          child: OutlinedButton.icon(
+              Expanded(child: Divider(color: Theme.of(context).colorScheme.outlineVariant)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FocusableButton(
             onPressed: connectToJellyfin,
-            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-            icon: const BackendBadge(backend: MediaBackend.jellyfin, size: 18),
-            label: Text(t.auth.connectToMediaBrowser(product: jellyfinDialect.productName)),
+            child: OutlinedButton.icon(
+              onPressed: connectToJellyfin,
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+              icon: const BackendBadge(backend: MediaBackend.jellyfin, size: 18),
+              label: Text(t.auth.connectToMediaBrowser(product: jellyfinDialect.productName)),
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        FocusableButton(
-          onPressed: connectToEmby,
-          child: OutlinedButton.icon(
+          const SizedBox(height: 12),
+          FocusableButton(
             onPressed: connectToEmby,
-            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-            icon: const BackendBadge(backend: MediaBackend.emby, size: 18),
-            label: Text(t.auth.connectToMediaBrowser(product: embyDialect.productName)),
+            child: OutlinedButton.icon(
+              onPressed: connectToEmby,
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+              icon: const BackendBadge(backend: MediaBackend.emby, size: 18),
+              label: Text(t.auth.connectToMediaBrowser(product: embyDialect.productName)),
+            ),
           ),
-        ),
+        ],
         if (kDebugMode) ...[
           const SizedBox(height: 12),
           FocusableButton(

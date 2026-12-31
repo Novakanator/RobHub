@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../focus/focusable_wrapper.dart';
 import '../../i18n/strings.g.dart';
 import '../../media/media_backend.dart';
+import '../../plex_alt/server_only_policy.dart';
 import '../../media/media_browser_dialect.dart';
 import '../../theme/mono_tokens.dart';
 import '../../profiles/profile.dart';
@@ -41,7 +42,7 @@ class AddConnectionScreen extends StatelessWidget {
         subtitle: scoped ? t.addServer.signInWithPlexCardSubtitleScoped : t.addServer.signInWithPlexCardSubtitle,
         builder: (_) => AddPlexAccountScreen(targetProfile: targetProfile),
       ),
-      _BackendOption(
+      if (!ServerOnlyPolicy.enabled) _BackendOption(
         backend: MediaBackend.jellyfin,
         title: t.addServer.connectToMediaBrowserCard(product: jellyfinDialect.productName),
         subtitle: scoped
@@ -52,7 +53,7 @@ class AddConnectionScreen extends StatelessWidget {
             : t.addServer.connectToMediaBrowserCardSubtitle,
         builder: (_) => AddJellyfinScreen(targetProfile: targetProfile, dialect: jellyfinDialect),
       ),
-      _BackendOption(
+      if (!ServerOnlyPolicy.enabled) _BackendOption(
         backend: MediaBackend.emby,
         title: t.addServer.connectToMediaBrowserCard(product: embyDialect.productName),
         subtitle: scoped

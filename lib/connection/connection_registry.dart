@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
 import '../media/media_backend.dart';
+import '../plex_alt/server_only_policy.dart';
 import '../services/credential_vault.dart';
 import '../services/jellyfin_endpoint_discovery.dart';
 import '../utils/app_logger.dart';
@@ -63,6 +64,9 @@ class ConnectionRegistry {
   /// this the originally-first connection would jump to last on every
   /// re-sign-in.
   Future<void> upsert(Connection connection, {Connection? expected, void Function()? checkCurrent}) async {
+    if (ServerOnlyPolicy.enabled && connection.kind != MediaBackend.plex) {
+      throw UnsupportedError('Only Plex Media Server connections are supported.');
+    }
     await _db.runIdentityMutation(() async {
       final existing = await (_db.select(_db.connections)..where((t) => t.id.equals(connection.id))).getSingleOrNull();
       checkCurrent?.call();
@@ -95,6 +99,9 @@ class ConnectionRegistry {
   /// Shared edit-screen/command validation. Probes public server identity only;
   /// preparing this value does not change the registry or active client.
   Future<JellyfinConnection> prepareMediaBrowserEndpoints(JellyfinConnection connection, List<String> urls) async {
+    if (ServerOnlyPolicy.enabled) {
+      throw UnsupportedError('Only Plex Media Server connections are supported.');
+    }
     final input = JellyfinEndpointDiscovery.buildUserInputCandidates(urls, dialect: connection.dialect);
     final endpoint = await JellyfinEndpointDiscovery(dialect: connection.dialect).raceEndpoints(
       input.probeBaseUrls,
@@ -142,6 +149,7 @@ class ConnectionRegistry {
     try {
       final json = jsonDecode(row.configJson) as Map<String, dynamic>;
       final kind = MediaBackend.fromId(row.kind);
+      if (ServerOnlyPolicy.enabled && kind != MediaBackend.plex) return null;
       final revealed = await CredentialVault.revealConnectionConfig(kind.id, json);
       final createdAt = DateTime.fromMillisecondsSinceEpoch(row.createdAt);
       final lastAuth = row.lastAuthenticatedAt == null

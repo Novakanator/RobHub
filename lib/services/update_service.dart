@@ -7,6 +7,7 @@ import 'package:plezy/utils/app_version.dart';
 import 'package:plezy/utils/media_server_http_client.dart';
 import 'package:plezy/utils/platform_detector.dart';
 import 'base_shared_preferences_service.dart';
+import '../plex_alt/server_only_policy.dart';
 
 /// Service to check for new versions on GitHub
 /// Only enabled when ENABLE_UPDATE_CHECK build flag is set
@@ -28,7 +29,7 @@ class UpdateService {
 
   /// Check if update checking is enabled via build flag
   static bool get isUpdateCheckEnabled {
-    return const bool.fromEnvironment('ENABLE_UPDATE_CHECK', defaultValue: false);
+    return !ServerOnlyPolicy.enabled && const bool.fromEnvironment('ENABLE_UPDATE_CHECK', defaultValue: false);
   }
 
   /// Whether any in-app update path applies to this install.
@@ -136,7 +137,7 @@ class UpdateService {
     bool forceEnabled = false,
     bool throwOnFailure = false,
   }) async {
-    if (!forceEnabled && !isUpdateCheckAvailable) {
+    if (ServerOnlyPolicy.enabled || (!forceEnabled && !isUpdateCheckAvailable)) {
       return null;
     }
 

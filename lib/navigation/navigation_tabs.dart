@@ -3,6 +3,7 @@ import 'package:plezy/widgets/app_icon.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../i18n/strings.g.dart';
+import '../plex_alt/server_only_policy.dart';
 import '../utils/platform_detector.dart';
 
 /// Navigation tab identifiers
@@ -49,7 +50,7 @@ class NavigationTab {
     return allNavigationTabs.where((tab) {
       if (isOffline && tab.onlineOnly) return false;
       if (tab.id == NavigationTabId.liveTv && !hasLiveTv) return false;
-      if (tab.id == NavigationTabId.explore && !hasExplore) return false;
+      if (tab.id == NavigationTabId.explore && (ServerOnlyPolicy.enabled || !hasExplore)) return false;
       if (tab.id == NavigationTabId.downloads && PlatformDetector.isAppleTV()) return false;
       return true;
     }).toList();
@@ -84,7 +85,7 @@ const startupSectionTabs = [
   NavigationTabId.discover,
   NavigationTabId.libraries,
   NavigationTabId.liveTv,
-  NavigationTabId.explore,
+  if (!ServerOnlyPolicy.enabled) NavigationTabId.explore,
   NavigationTabId.search,
 ];
 
