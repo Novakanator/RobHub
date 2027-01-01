@@ -1,15 +1,73 @@
 name: RobHub Android release
+run-name: ${{ github.ref_type == 'tag' && 'RobHub Android release' || 'Verify RobHub signing key' }}
 on:
   push:
+    # Branch pushes only exercise the signer. GitHub ignores path filters on tag pushes.
+    branches: [dev/server-only]
+    paths: ['.github/workflows/robhub-release.yml']
     tags: ['robhub-v[0-9]+.[0-9]+.[0-9]+']
+
+env:
+  # Public certificate fingerprint. Check even the first published APK.
+  ROBHUB_CERT_SHA256: '0fc2af286e5528e4640a337ac85a49d20d70522169c4d16843c768dd50a2d9a8'
 
 permissions:
   contents: read
 concurrency:
-  group: robhub-android-release
+  group: robhub-android-release-${{ github.ref_type }}
   cancel-in-progress: false
 
 jobs:
+  signing-check:
+    name: Verify RobHub signing without publication
+    if: github.repository == 'Novakanator/RobHub' && github.ref == 'refs/heads/dev/server-only' && !github.event.deleted
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 5
+    # No checkout, uploaded artifacts, app source or externally supplied APKs.
+    steps:
+      - name: Make a disposable empty Android package
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sort -V | tail -1)
+          platform=$(find "$ANDROID_HOME/platforms" -mindepth 1 -maxdepth 1 -type d -name 'android-[0-9]*' | sort -V | tail -1)
+          echo "TOOLS=$tools" >> "$GITHUB_ENV"
+          cat > AndroidManifest.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="com.novakanator.robhub.signingcheck" android:versionCode="1">
+            <uses-sdk android:minSdkVersion="25" android:targetSdkVersion="36"/>
+            <application android:hasCode="false"/>
+          </manifest>
+          XML
+          "$tools/aapt2" link -I "$platform/android.jar" \
+            --manifest AndroidManifest.xml -o empty.apk
+          "$tools/zipalign" -P 16 -f 4 empty.apk aligned.apk
+      - name: Sign with the RobHub release key
+        shell: bash
+        env:
+          KEYSTORE: ${{ secrets.ROBHUB_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ROBHUB_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE:?Missing ROBHUB_KEYSTORE_BASE64}" "${PASSWORD:?Missing ROBHUB_KEYSTORE_PASSWORD}"
+          umask 077
+          key=$(mktemp /dev/shm/robhub.XXXXXXXX)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          unset KEYSTORE
+          "$TOOLS/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias robhub \
+            --ks-pass env:PASSWORD --key-pass env:PASSWORD --out RobHub.apk aligned.apk
+      - name: Compare the actual APK signer with the release certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'rm -f RobHub.apk RobHub.apk.idsig' EXIT
+          report=$("$TOOLS/apksigner" verify --verbose --print-certs RobHub.apk)
+          grep -qx 'Number of signers: 1' <<< "$report"
+          grep -Fxiq "Signer #1 certificate SHA-256 digest: $ROBHUB_CERT_SHA256" <<< "$report"
+          echo "Verified RobHub certificate SHA-256 $ROBHUB_CERT_SHA256"
+
   version:
     if: github.repository == 'Novakanator/RobHub' && github.ref_type == 'tag' && github.event.created && !github.event.deleted
     runs-on: ubuntu-latest
@@ -72,6 +130,7 @@ jobs:
           if-no-files-found: error
 
   release:
+    if: github.repository == 'Novakanator/RobHub' && github.ref_type == 'tag' && github.event.created && !github.event.deleted
     needs: [version, build]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -130,7 +189,10 @@ jobs:
           grep -qx 'Number of signers: 1' <<< "$report"
           [[ "$report" != *"CN=Android Debug"* ]]
           cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<< "$report" | tr 'A-F' 'a-f')
-          [[ "$cert" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$cert" =~ ^[0-9a-f]{64}$ && "$cert" == "$ROBHUB_CERT_SHA256" ]] || {
+            echo "::error::APK does not match the pinned RobHub signing certificate."
+            exit 1
+          }
           sha=$(sha256sum RobHub.apk | cut -d' ' -f1)
           jq -n --arg pkg "$PACKAGE" --arg name "$NAME" --argjson code "$CODE" \
             --argjson size "$(stat -c %s RobHub.apk)" --arg sha "$sha" --arg cert "$cert" \

@@ -4,12 +4,16 @@ RobHub checks for a signed release after 12 seconds of idle time on Home, once p
 
 **Settings → Update → Check for Update** runs a manual check. If Android requests permission, choose **Open settings**, allow RobHub to install apps, return and select **Install**. Android confirms installation. **Settings → Update → Install downloaded update** retries a cached download, even offline, until Android evicts it. Verification runs on every attempt.
 
+## Signing identity
+
+RobHub's permanent signing key and its password are configured in this repository's Actions secrets. Keep both intact. The Windows provisioning script creates a new identity and cannot recover the existing key. Do not run it again for this app.
+
+The expected public signing certificate SHA-256 is `0fc2af286e5528e4640a337ac85a49d20d70522169c4d16843c768dd50a2d9a8`. The release workflow checks this identity before publication. A change to that workflow on `dev/server-only` triggers a signing test on an empty APK. The test runner has no repository permissions, never checks out the app, and discards the test APK.
+
 ## First signed install
 
-1. On a trusted Windows computer, install a JDK (Java 21 recommended) with keytool and GitHub CLI. Sign into github.com with `gh auth login` as the RobHub repository owner. Download or check out the RobHub development branch and review [the setup helper](../scripts/Setup-RobHubSigning.ps1).
-2. In PowerShell at the checkout root, run `& .\scripts\Setup-RobHubSigning.ps1`. It creates the RobHub signing key once. The local backup is in `%LOCALAPPDATA%\RobHubSigning`, restricted to the current user. Back up both the PKCS12 file and the password securely in encrypted offline storage. Do not commit either file or paste them into chat. The helper stores the key and password in RobHub Actions secrets only. If upload was interrupted, inspect the output and use `-Resume` on the same machine. Existing secrets are never intentionally replaced.
-3. Publish the first signed release using the tag process below. Install its **RobHub.apk** manually. A preview was signed with a temporary key. Uninstalling a preview clears its local settings and downloads, so plan for a fresh sign-in. Preview builds provide manual checks but cannot upgrade into a differently signed release.
-4. Install later releases through the popup. Avoid switching back to a temporary preview build.
+1. Publish the first signed release using the tag process below. Install its **RobHub.apk** manually. A preview was signed with a temporary key. Uninstalling a preview clears its local settings and downloads, so plan for a fresh sign-in. Preview builds provide manual checks but cannot upgrade into a differently signed release.
+2. Install later releases through the popup. Avoid switching back to a temporary preview build.
 
 ## Release process
 
