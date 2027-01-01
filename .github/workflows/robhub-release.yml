@@ -65,8 +65,10 @@ jobs:
           trap 'rm -f RobHub.apk RobHub.apk.idsig' EXIT
           report=$("$TOOLS/apksigner" verify --verbose --print-certs RobHub.apk)
           printf '%s\n' "$report"
-          signers=$(grep -Ei '^Signer #[0-9]+ certificate SHA-256 digest:' <<< "$report" || true)
-          [[ "${signers,,}" == "signer #1 certificate sha-256 digest: $ROBHUB_CERT_SHA256" ]] || {
+          grep -qx 'Number of signers: 1' <<< "$report"
+          # Build Tools 36 prints "Signer #1", while 37 prints "V3.0 Signer:".
+          digest=$(sed -nE 's/^(Signer #1|V[0-9]+[.][0-9]+ Signer:) certificate SHA-256 digest: ([[:xdigit:]]{64})$/\2/p' <<< "$report")
+          [[ "${digest,,}" == "$ROBHUB_CERT_SHA256" ]] || {
             echo "::error::Expected exactly one matching RobHub signing certificate."
             exit 1
           }
@@ -191,8 +193,10 @@ jobs:
           badging=$("$TOOLS/aapt" dump badging RobHub.apk)
           [[ "$badging" == "package: name='$PACKAGE' versionCode='$CODE' versionName='$NAME'"* ]]
           report=$("$TOOLS/apksigner" verify --verbose --print-certs RobHub.apk)
-          signers=$(grep -Ei '^Signer #[0-9]+ certificate SHA-256 digest:' <<< "$report" || true)
-          [[ "${signers,,}" == "signer #1 certificate sha-256 digest: $ROBHUB_CERT_SHA256" ]] || {
+          grep -qx 'Number of signers: 1' <<< "$report"
+          # Build Tools 36 prints "Signer #1", while 37 prints "V3.0 Signer:".
+          digest=$(sed -nE 's/^(Signer #1|V[0-9]+[.][0-9]+ Signer:) certificate SHA-256 digest: ([[:xdigit:]]{64})$/\2/p' <<< "$report")
+          [[ "${digest,,}" == "$ROBHUB_CERT_SHA256" ]] || {
             echo "::error::Expected exactly one matching RobHub signing certificate."
             exit 1
           }
@@ -229,8 +233,10 @@ jobs:
             gh release download "$previous" --pattern RobHub.apk --output previous.apk
             [[ "$(sha256sum previous.apk | cut -d' ' -f1)" == "$(jq -r '.sha256' previous.json)" ]]
             prior=$("$TOOLS/apksigner" verify --verbose --print-certs previous.apk)
-            signers=$(grep -Ei '^Signer #[0-9]+ certificate SHA-256 digest:' <<< "$prior" || true)
-            [[ "${signers,,}" == "signer #1 certificate sha-256 digest: $ROBHUB_CERT_SHA256" ]]
+            grep -qx 'Number of signers: 1' <<< "$prior"
+            # Build Tools 36 prints "Signer #1", while 37 prints "V3.0 Signer:".
+            digest=$(sed -nE 's/^(Signer #1|V[0-9]+[.][0-9]+ Signer:) certificate SHA-256 digest: ([[:xdigit:]]{64})$/\2/p' <<< "$prior")
+            [[ "${digest,,}" == "$ROBHUB_CERT_SHA256" ]]
           fi
           [[ "$GITHUB_REF_NAME" == "robhub-v$NAME" ]]
           [[ "$(gh api "repos/$GH_REPO/commits/refs%2Ftags%2F$GITHUB_REF_NAME" --jq .sha)" == "$GITHUB_SHA" ]]
